@@ -141,3 +141,7 @@ taskbar, tap again or Esc to come out, and the icon changes.
   hotel, an angled-bay block with a sloped roof, white balcony flats
   with a pergola roof, and a slim spire tower on a podium — all
   with working doors.
+- PROFILE and MAP panels are hidden by default when the game starts —
+  tap MAP / PROFILE (or press M / P) to open one, tap again or its
+  HIDE button to close it. Trees and palms are kept out of the
+  camera's view, so no tree blocks the street in front of the player.

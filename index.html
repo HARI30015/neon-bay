@@ -256,6 +256,7 @@
       bottom: calc(14px + env(safe-area-inset-bottom)) !important;
       right: 12px !important;
     }
+  }
   @media (max-width: 919px) and (pointer: coarse) {
     /* Real touch phones, in the game: the drive buttons fill the very
        corner, so the circle rests just above them — still bottom-right,
@@ -1493,6 +1494,23 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   // ---------- Buildings ----------
   var colliders = [];   // {minX,maxX,minZ,maxZ}
   function addCollider(x, z, hw, hd) { colliders.push({ minX: x - hw, maxX: x + hw, minZ: z - hd, maxZ: z + hd }); }
+  // Tree / palm crowns the camera must keep out of: {x, z, y (crown centre
+  // height), r (crown radius)}. The trunk colliders above are far too
+  // small to describe a crown, so every planted tree and palm also lands
+  // here, and the camera line check below stops in front of a crown
+  // instead of ending up inside the leaves.
+  var camCrowns = [];
+  function addCamCrown(x, z, y, r) { camCrowns.push({ x: x, z: z, y: y, r: r }); }
+  // The spawn view: the beachfront spot the player starts on (0, 58), the
+  // first camera position just behind it, and the street straight ahead.
+  // No tree or palm is planted inside this zone, so the game always opens
+  // on a clear view of the road and buildings — never a face full of
+  // leaves. Trees everywhere else in the city are untouched.
+  function inSpawnView(x, z) {
+    var dx = x, dz = z - 58;
+    if (dx * dx + dz * dz < 15 * 15) return true;
+    return Math.abs(x) < 8 && z > 30 && z < 78;
+  }
 
   // ---------- Enterable buildings: entrances registry ----------
   // Every building registers a front door here; walk up to the glowing
@@ -2498,6 +2516,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
         pg.position.set(ppx, 0.22, FRONT + 3.4);
         group.add(pg);
         addCollider(cx + ppx, cz + FRONT + 3.4, 0.45, 0.45);
+        addCamCrown(cx + ppx, cz + FRONT + 3.4, 5.6, 2.2);
       });
       addCollider(cx, cz + FRONT - 7.5, 14.6, 9.2);
     } else if (bx === 1) {
@@ -3235,8 +3254,10 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   var frondMat = mat(0x3d7d44, 0.8, 0); frondMat.side = THREE.DoubleSide;
   var palmXforms = [];
   function palm(x, z, s) {
+    if (inSpawnView(x, z)) return;   // never plant a palm in the player's face at spawn
     palmXforms.push({ x: x, z: z, s: s || 1, rot: rand(0, Math.PI * 2), lean: rand(-0.09, 0.09) });
     addCollider(x, z, 0.45, 0.45);
+    addCamCrown(x, z, 7.0 * (s || 1), 3.1 * (s || 1));
   }
   for (var px = -176; px <= 176; px += 16) {
     if (Math.abs(px % BLOCK) < 8) continue;
@@ -3413,6 +3434,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     var grassTexShared = groundTexture("#5d7a3e", "rgba(70,95,45,0.7)", false); grassTexShared.repeat.set(2, 2);
     var grassMatShared = new THREE.MeshStandardMaterial({ map: grassTexShared, roughness: 1 });
     spots.forEach(function (s) {
+      if (inSpawnView(s.x, s.z)) return;   // keep the spawn view clear of crowns
       var g = new THREE.Group();
       var v = Math.floor(Math.random() * 3);
       var tr = new THREE.Mesh(trunkGeos[v], trunkM); tr.castShadow = true; g.add(tr);
@@ -3424,6 +3446,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       g.rotation.y = rand(0, Math.PI * 2);
       scene.add(g);
       addCollider(s.x, s.z, 0.4, 0.4);
+      addCamCrown(s.x, s.z, 4.6 * sc, 4.3 * sc);
       // grass verge patch under street trees on the blocks
       if (Math.abs(s.z) < 76) {
         var patch = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 5.4), grassMatShared);
@@ -6559,6 +6582,34 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     }
     return { x: tx, z: tz, cramped: false };
   }
+  // Same idea for tree and palm crowns, in full 3D: the building check
+  // above deliberately ignores trees (their trunk colliders are tiny), so
+  // a leafy crown could sit right on the camera line and fill the whole
+  // screen with green. Walk the line from the player's head to the wanted
+  // camera spot; if it enters a crown, keep the last clear point, so the
+  // camera stops in front of the leaves instead of inside them.
+  function crownBlocked(x, y, z) {
+    for (var i = 0; i < camCrowns.length; i++) {
+      var c = camCrowns[i];
+      var dx = x - c.x, dy = y - c.y, dz = z - c.z;
+      if (dx * dx + dy * dy + dz * dz < c.r * c.r) return true;
+    }
+    return false;
+  }
+  function shortenCamTrees(fx, fy, fz, tx, ty, tz) {
+    var dx = tx - fx, dy = ty - fy, dz = tz - fz;
+    var full = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (full < 0.001) return { x: tx, y: ty, z: tz };
+    var STEPS = 22;
+    var lx = fx + dx / STEPS, ly = fy + dy / STEPS, lz = fz + dz / STEPS;
+    for (var s = 1; s <= STEPS; s++) {
+      var t = s / STEPS;
+      var px = fx + dx * t, py = fy + dy * t, pz = fz + dz * t;
+      if (crownBlocked(px, py, pz)) break;
+      lx = px; ly = py; lz = pz;
+    }
+    return { x: lx, y: ly, z: lz };
+  }
   function updateCamera(dt) {
     var isCar = G.mode === "car" && G.drivingVehicle;
     var v = isCar ? G.drivingVehicle : null;
@@ -6681,6 +6732,9 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       var sh = shortenCam(focus.x, focus.z, tx, tz);
       tx = sh.x; tz = sh.z;
       if (sh.cramped) ty = Math.max(ty, focusY + 3.1);
+      // …and never let a tree or palm crown sit on that line either.
+      var tc = shortenCamTrees(focus.x, focusY + 1.7, focus.z, tx, ty, tz);
+      tx = tc.x; ty = tc.y; tz = tc.z;
     }
     var k = (snap || snapNow || reducedMotion) ? 1 : 1 - Math.pow(0.0000001, dt);
     if (!G.started) k = 1;
@@ -6980,7 +7034,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     return grp;
   }
   function xShrub(x, z, s) { shrubPtsX.push({ x: x, z: z, s: s || 1 }); }
-  function xTree(x, z, s) { treePtsX.push({ x: x, z: z, s: s || 1 }); addCollider(x, z, 0.45, 0.45); }
+  function xTree(x, z, s) { if (inSpawnView(x, z)) return; treePtsX.push({ x: x, z: z, s: s || 1 }); addCollider(x, z, 0.45, 0.45); addCamCrown(x, z, 3.1 * (s || 1), 1.9 * (s || 1)); }
 
   // ---------- The 20 colonies (grouped by their home cities) ----------
   var COLONIES = [
@@ -7573,6 +7627,11 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       if (nbS.name) el("prof-name").value = nbS.name;
     }
     el("start-screen").style.display = "none";
+    // The game always opens on a clear view of the city: the MAP and
+    // PROFILE side panels and every full-screen panel start HIDDEN.
+    // They open only when the player taps their button or key, and the
+    // same button / key / HIDE button closes them again.
+    closeSideUis(); closeMap(); closeProfile(); closeSettings(); closeHelp();
     hudEl.style.display = "block";
     touchEl.style.display = "block";
     el("btn-view").style.display = "block";
