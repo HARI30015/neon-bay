@@ -2425,6 +2425,15 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       psh.scale.y = 0.75; psh.position.set(sd * halfW, 0.95, frontZ + 1.25); group.add(psh);
     });
   }
+  // The Palms Hotel's door palms use the same real frond crown as
+  // every other palm (built once, shared by both) — no green cones.
+  var hotelPalmCrownGeo = null;
+  var hotelFrondMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
+  windify(hotelFrondMat, 4.4, 8.2, 0.22, "hotel");
+  function hotelPalmCrown() {
+    if (!hotelPalmCrownGeo) hotelPalmCrownGeo = palmCrownGeo();
+    return hotelPalmCrownGeo;
+  }
   function buildMainStreetBlock(bx) {
     var cx = bx * BLOCK, cz = BLOCK;      // the beachfront row, z = 44
     var group = new THREE.Group();
@@ -2511,12 +2520,12 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
         var pg = new THREE.Group();
         var ptrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 5.2, 6), mat(0x7a5c3e, 0.95, 0));
         ptrunk.position.y = 2.6; ptrunk.castShadow = true; pg.add(ptrunk);
-        var pcrown = new THREE.Mesh(new THREE.ConeGeometry(2.3, 1.6, 7), mat(0x3d7d44, 0.85, 0));
-        pcrown.position.y = 5.6; pcrown.scale.y = 0.55; pcrown.castShadow = true; pg.add(pcrown);
+        var pcrown = new THREE.Mesh(hotelPalmCrown(), hotelFrondMat);
+        pcrown.scale.setScalar(0.8); pcrown.position.y = 0.1; pcrown.castShadow = true; pg.add(pcrown);
         pg.position.set(ppx, 0.22, FRONT + 3.4);
         group.add(pg);
         addCollider(cx + ppx, cz + FRONT + 3.4, 0.45, 0.45);
-        addCamCrown(cx + ppx, cz + FRONT + 3.4, 5.6, 2.2);
+        addCamCrown(cx + ppx, cz + FRONT + 3.4, 5.3, 2.9);
       });
       addCollider(cx, cz + FRONT - 7.5, 14.6, 9.2);
     } else if (bx === 1) {
@@ -2588,6 +2597,354 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     for (var bz = -3; bz <= 1; bz++) {
       if (bz === 1) buildMainStreetBlock(bx);
       else buildBlock(bx * BLOCK, bz * BLOCK, false);
+    }
+  }
+
+  // ================================================================
+  // REAL TREES + WIND — every tree in the city is rebuilt from the
+  // same small kit: a trunk that forks into real branches and twigs
+  // you can see under the canopy, and a crown made of hundreds of
+  // individual leaf cards in layered light / mid / dark greens with
+  // gaps you can see through — no more solid green balls. Palms get
+  // fronds with a curved rib and drooping leaflets. A gentle breeze
+  // is always on: crowns sway (CPU for single trees, a vertex-shader
+  // push for the instanced ones), loose leaves drift, tumble and
+  // blow across the street, and when a heavy gust crosses, the wind
+  // itself is heard rushing through the game's audio. Geometries
+  // are built once per variant and shared, so it stays smooth.
+  // ================================================================
+  var leafSources = [];      // {x, z, y, r} crown centres — loose leaves are born here
+  var swayCrowns = [];       // single-tree crown meshes rocked by the breeze
+  var windUniforms = { time: { value: 0 }, strength: { value: 0.3 } };
+  var windState = { strength: 0.3, gust: 0, dirX: 0.8, dirZ: 0.4 };
+  var windNoise = null, windGainNode = null, windFilterNode = null, windGainSm = 0;
+
+  // Wind strength 0..1: a soft everyday breeze, plus a slow swell
+  // that now and then builds into a heavy gust (gust 0..1) before
+  // dying back down — leaves lift and the wind sound rises with it.
+  function windLevel(t) {
+    var breeze = 0.30 + 0.15 * Math.sin(t * 0.21) + 0.09 * Math.sin(t * 0.073 + 1.3);
+    var g = Math.sin(t * 0.083 + 0.7) * 0.55 + Math.sin(t * 0.029 + 2.1) * 0.45;
+    var gust = g > 0.45 ? (g - 0.45) / 0.55 : 0;
+    return { s: clamp(breeze + gust * gust * 0.62, 0.05, 1), gust: gust };
+  }
+  // Vertex-shader breeze for instanced foliage: each instance gets
+  // its own phase from its world position, leaves flutter harder
+  // toward the top / tips of the crown (weight by local height).
+  function windify(matW, y0, y1, amp, key) {
+    matW.onBeforeCompile = function (sh) {
+      sh.uniforms.uWindT = windUniforms.time;
+      sh.uniforms.uWindS = windUniforms.strength;
+      sh.vertexShader = "uniform float uWindT;\nuniform float uWindS;\n" + sh.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\n" +
+        "{\n" +
+        "vec2 wip_ = vec2(0.0);\n" +
+        "#ifdef USE_INSTANCING\n" +
+        "wip_ = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);\n" +
+        "#endif\n" +
+        "float ww_ = clamp((position.y - " + y0.toFixed(2) + ") / " + Math.max(0.01, y1 - y0).toFixed(2) + ", 0.0, 1.0);\n" +
+        "float wph_ = wip_.x * 0.33 + wip_.y * 0.47;\n" +
+        "float wsw_ = sin(uWindT * 1.7 + wph_ + position.y * 0.35) + 0.55 * sin(uWindT * 3.1 + wph_ * 1.7);\n" +
+        "transformed.x += wsw_ * " + amp.toFixed(3) + " * ww_ * (0.2 + uWindS * 1.15);\n" +
+        "transformed.z += cos(uWindT * 1.25 + wph_) * " + (amp * 0.7).toFixed(3) + " * ww_ * (0.2 + uWindS * 1.15);\n" +
+        "}\n");
+    };
+    matW.customProgramCacheKey = function () { return "wind" + key; };
+    return matW;
+  }
+  // one tapered tube along a path, pushed into a {pos, idx} bucket
+  function tubeIntoB(bucket, path, r0, r1, sides) {
+    var n = path.length, off = bucket.pos.length / 3;
+    for (var i = 0; i < n; i++) {
+      var tt = i / (n - 1), r = r0 + (r1 - r0) * tt;
+      var p = path[i], q = path[Math.min(i + 1, n - 1)], o = path[Math.max(i - 1, 0)];
+      var dx = q[0] - o[0], dy = q[1] - o[1], dz = q[2] - o[2];
+      var l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1; dx /= l; dy /= l; dz /= l;
+      var sx = dy, sy = -dx, sz = 0;
+      var sl = Math.sqrt(sx * sx + sy * sy); if (sl < 1e-4) { sx = 1; sy = 0; sl = 1; } sx /= sl; sy /= sl;
+      var ux = dy * sz - dz * sy, uy = dz * sx - dx * sz, uz = dx * sy - dy * sx;
+      for (var s = 0; s < sides; s++) {
+        var a = s / sides * 6.2832, ca = Math.cos(a), sa = Math.sin(a);
+        bucket.pos.push(p[0] + (sx * ca + ux * sa) * r, p[1] + (sy * ca + uy * sa) * r, p[2] + (sz * ca + uz * sa) * r);
+      }
+    }
+    for (var i2 = 0; i2 < n - 1; i2++) for (var s2 = 0; s2 < sides; s2++) {
+      var a2 = off + i2 * sides + s2, b2 = off + i2 * sides + (s2 + 1) % sides, c2 = off + (i2 + 1) * sides + s2, d2 = off + (i2 + 1) * sides + (s2 + 1) % sides;
+      bucket.idx.push(a2, c2, b2, b2, c2, d2, a2, b2, c2, b2, d2, c2);
+    }
+  }
+  // a single leaf: a pointed, V-folded card with a gentle curl,
+  // base at the origin, tip up +Y — the one shape every leaf reuses
+  function leafCardBase() {
+    var g = new THREE.PlaneGeometry(0.38, 0.56, 2, 2);
+    var p = g.attributes.position;
+    for (var i = 0; i < p.count; i++) {
+      var y = p.getY(i), v = (y + 0.28) / 0.56;
+      var w = Math.pow(Math.sin(Math.PI * Math.pow(clamp(v, 0, 1), 0.75)), 0.7);
+      var x = p.getX(i) * Math.max(0.02, w);
+      var z = (0.19 - Math.abs(p.getX(i))) * 0.5 + Math.sin(v * Math.PI) * 0.05 - v * v * 0.04;
+      p.setXYZ(i, x, y, z);
+    }
+    g.translate(0, 0.28, 0);
+    g.computeVertexNormals();
+    return g;
+  }
+  var LEAF_PALETTE = [0x2b5c30, 0x3f7a2e, 0x5d9440, 0x7fae56, 0x38663a].map(function (h) { return new THREE.Color(h); });
+  // a crown: clusters of individual leaves gathered at the branch
+  // tips, sparse filler inside for depth — gaps stay open, so you
+  // can see sky and branches through the canopy
+  function leafClusterGeo(seed, centres, perCluster, leafScale) {
+    var base = leafCardBase();
+    var bp = base.attributes.position, bn = base.attributes.normal, bi = base.index;
+    var pos = [], nor = [], col = [], idx = [];
+    var dummy = new THREE.Object3D(), nv = new THREE.Vector3(), vv = new THREE.Vector3();
+    centres.forEach(function (c, ci) {
+      for (var k = 0; k < perCluster; k++) {
+        var th = rand(0, Math.PI * 2), ph2 = Math.acos(rand(-1, 1)), rr = Math.pow(Math.random(), 0.6) * c.r;
+        dummy.position.set(c.x + Math.sin(ph2) * Math.cos(th) * rr, c.y + Math.cos(ph2) * rr * 0.72, c.z + Math.sin(ph2) * Math.sin(th) * rr);
+        dummy.rotation.set(rand(0, Math.PI * 2), rand(0, Math.PI * 2), rand(0, Math.PI * 2));
+        dummy.scale.setScalar(rand(0.8, 1.3) * leafScale);
+        dummy.updateMatrix();
+        var cc = LEAF_PALETTE[Math.floor(tHash(seed, ci * 31 + k, 77) * LEAF_PALETTE.length) % LEAF_PALETTE.length];
+        var shade = 0.82 + tHash(seed, k, ci + 3) * 0.4;
+        var off = pos.length / 3, e = dummy.matrix.elements;
+        for (var vi = 0; vi < bp.count; vi++) {
+          vv.set(bp.getX(vi), bp.getY(vi), bp.getZ(vi));
+          pos.push(e[0] * vv.x + e[4] * vv.y + e[8] * vv.z + e[12], e[1] * vv.x + e[5] * vv.y + e[9] * vv.z + e[13], e[2] * vv.x + e[6] * vv.y + e[10] * vv.z + e[14]);
+          nv.fromBufferAttribute(bn, vi).transformDirection(dummy.matrix);
+          nor.push(nv.x, nv.y, nv.z);
+          col.push(cc.r * shade, cc.g * shade, cc.b * shade);
+        }
+        for (var ii = 0; ii < bi.count; ii++) idx.push(bi.getX(ii) + off);
+      }
+    });
+    var g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    return g;
+  }
+  // one whole real tree, geometry only: bending trunk → fork →
+  // five main branches + a leader, two twigs per branch, and a
+  // leaf-card crown clustered on every tip. Crown geometry is
+  // relative to the fork top (topX / crownY / topZ).
+  function makeTreeVariant(seed, H, R, perCluster) {
+    var bucket = { pos: [], idx: [] };
+    var thick = H / 4.5;
+    var bend = (tHash(seed, 1, 9) - 0.5) * 0.5;
+    var forkH = H * 0.58, main = [];
+    for (var i = 0; i <= 6; i++) { var t = i / 6; main.push([bend * t * t * H * 0.2, t * forkH, (tHash(seed, 2, 9) - 0.5) * t * t * H * 0.12]); }
+    tubeIntoB(bucket, main, 0.30 * thick, 0.15 * thick, 8);
+    var topP = main[main.length - 1], tips = [];
+    var leadEnd = [topP[0] + (tHash(seed, 3, 9) - 0.5) * 0.5, topP[1] + H * 0.40, topP[2] + (tHash(seed, 4, 9) - 0.5) * 0.5];
+    var lead = [];
+    for (var li = 0; li <= 4; li++) { var lt = li / 4; lead.push([topP[0] + (leadEnd[0] - topP[0]) * lt, topP[1] + (leadEnd[1] - topP[1]) * lt, topP[2] + (leadEnd[2] - topP[2]) * lt]); }
+    tubeIntoB(bucket, lead, 0.13 * thick, 0.04 * thick, 7);
+    tips.push({ p: leadEnd, r: R * 0.34 });
+    tips.push({ p: [(topP[0] + leadEnd[0]) / 2, (topP[1] + leadEnd[1]) / 2, (topP[2] + leadEnd[2]) / 2], r: R * 0.30 });
+    for (var b = 0; b < 5; b++) {
+      var az = (b / 5) * Math.PI * 2 + tHash(seed, b, 21) * 1.2;
+      var out = R * (0.62 + tHash(seed, b, 23) * 0.38);
+      var rise = H * (0.20 + tHash(seed, b, 22) * 0.20);
+      var end = [topP[0] + Math.cos(az) * out, topP[1] + rise, topP[2] + Math.sin(az) * out];
+      var mid = [topP[0] + Math.cos(az) * out * 0.5, topP[1] + rise * 0.38, topP[2] + Math.sin(az) * out * 0.5];
+      var path = [];
+      for (var pi = 0; pi <= 5; pi++) {
+        var pt = pi / 5, iq = 1 - pt;
+        path.push([iq * iq * topP[0] + 2 * iq * pt * mid[0] + pt * pt * end[0], iq * iq * topP[1] + 2 * iq * pt * mid[1] + pt * pt * end[1], iq * iq * topP[2] + 2 * iq * pt * mid[2] + pt * pt * end[2]]);
+      }
+      tubeIntoB(bucket, path, 0.12 * thick, 0.045 * thick, 7);
+      tips.push({ p: end, r: R * 0.32 });
+      tips.push({ p: path[3], r: R * 0.26 });
+      for (var tw = 0; tw < 2; tw++) {
+        var bp2 = path[3 + tw];
+        var taz = az + (tHash(seed, b * 3 + tw, 31) - 0.5) * 1.6;
+        var tl = R * 0.34;
+        var tend = [bp2[0] + Math.cos(taz) * tl, bp2[1] + H * 0.10 + tHash(seed, tw, b + 40) * H * 0.05, bp2[2] + Math.sin(taz) * tl];
+        tubeIntoB(bucket, [bp2, [(bp2[0] + tend[0]) / 2, (bp2[1] + tend[1]) / 2 + 0.05, (bp2[2] + tend[2]) / 2], tend], 0.04 * thick, 0.012 * thick, 5);
+        tips.push({ p: tend, r: R * 0.22 });
+      }
+    }
+    var wood = new THREE.BufferGeometry();
+    wood.setAttribute("position", new THREE.Float32BufferAttribute(bucket.pos, 3));
+    wood.setIndex(bucket.idx);
+    wood.computeVertexNormals();
+    var centres = tips.map(function (tp) { return { x: tp.p[0] - topP[0], y: tp.p[1] - topP[1], z: tp.p[2] - topP[2], r: tp.r }; });
+    for (var f = 0; f < 3; f++) {
+      centres.push({ x: (tHash(seed, f, 51) - 0.5) * R * 0.8, y: H * 0.18 + (tHash(seed, f, 52) - 0.3) * H * 0.2, z: (tHash(seed, f, 53) - 0.5) * R * 0.8, r: R * 0.26 });
+    }
+    var crown = leafClusterGeo(seed, centres, perCluster, H / 4.6);
+    return { wood: wood, crown: crown, topX: topP[0], crownY: topP[1], topZ: topP[2] };
+  }
+  var treeWoodMat = mat(0x5d4630, 0.95, 0); treeWoodMat.side = THREE.DoubleSide;
+  var treeLeafMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
+  var colonyLeafMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
+  windify(colonyLeafMat, -0.8, 2.0, 0.16, "colony");
+  var homeTreeVar = makeTreeVariant(9, 1.7, 1.0, 9);
+
+  // one palm frond: a curved, tapering rib with pointed leaflets
+  // angling out and drooping along both sides — built along +Z
+  function palmFrondGeo(seed) {
+    var pos = [], nor = [], col = [], idx = [];
+    var ribC = new THREE.Color(0x6b5a33);
+    var leafCs = [new THREE.Color(0x2e6b27), new THREE.Color(0x3f802f), new THREE.Color(0x57913a)];
+    function tri(a, b, c, cc) {
+      var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      var off = pos.length / 3;
+      [a, b, c].forEach(function (p) { pos.push(p[0], p[1], p[2]); nor.push(nx / l, ny / l, nz / l); col.push(cc.r, cc.g, cc.b); });
+      idx.push(off, off + 1, off + 2);
+    }
+    function quad(a, b, c, d, cc) { tri(a, b, c, cc); tri(a, c, d, cc); }
+    var SEG = 9, L = 3.6, spine = [];
+    for (var k = 0; k <= SEG; k++) { var t = k / SEG; spine.push([0, 1.25 * Math.sin(t * 1.85) - 1.55 * t * t, t * L]); }
+    for (var k2 = 0; k2 < SEG; k2++) {
+      var p0 = spine[k2], p1 = spine[k2 + 1];
+      var w0 = 0.055 * (1 - (k2 / SEG) * 0.55), w1 = 0.055 * (1 - ((k2 + 1) / SEG) * 0.55);
+      quad([p0[0] - w0, p0[1], p0[2]], [p0[0] + w0, p0[1], p0[2]], [p1[0] + w1, p1[1], p1[2]], [p1[0] - w1, p1[1], p1[2]], ribC);
+    }
+    for (var k3 = 2; k3 <= SEG; k3++) {
+      var tt = k3 / SEG, sp = spine[k3];
+      var ll = 1.0 * (1 - tt * 0.45) + 0.1;
+      for (var sd = -1; sd <= 1; sd += 2) {
+        var lc = leafCs[k3 % 3 === 0 ? 1 : (tt > 0.75 ? 2 : 0)];
+        var dir = [sd * 0.92, -(0.5 + tt * 0.55), 0.38];
+        var dl = Math.sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+        var tip = [sp[0] + dir[0] / dl * ll, sp[1] + dir[1] / dl * ll, sp[2] + dir[2] / dl * ll];
+        tri([sp[0] - 0.035, sp[1] + 0.01, sp[2] - 0.06], [sp[0] + 0.035, sp[1] - 0.01, sp[2] + 0.06], tip, lc);
+      }
+    }
+    var g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    return g;
+  }
+  // a whole palm crown: three tiers of fronds — fresh ones reaching
+  // up, mature ones arching out, old ones hanging down
+  function palmCrownGeo() {
+    var tiers = [
+      { n: 7, pitch: [-0.62, -0.28], sc: 1.0 },
+      { n: 5, pitch: [0.02, 0.36], sc: 0.95 },
+      { n: 3, pitch: [0.48, 0.72], sc: 0.82 }
+    ];
+    var parts = [], fi = 0;
+    tiers.forEach(function (tier) {
+      for (var i = 0; i < tier.n; i++) {
+        var f = palmFrondGeo(40 + fi);
+        var m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rand(tier.pitch[0], tier.pitch[1]), fi * 2.399 + rand(-0.2, 0.2), rand(-0.08, 0.08), "YXZ"));
+        m.scale(new THREE.Vector3(tier.sc, tier.sc, tier.sc));
+        f.applyMatrix4(m);
+        parts.push(f);
+        fi++;
+      }
+    });
+    var g = null;
+    if (THREE.BufferGeometryUtils && THREE.BufferGeometryUtils.mergeGeometries) g = THREE.BufferGeometryUtils.mergeGeometries(parts);
+    if (!g) {
+      g = new THREE.ConeGeometry(2.6, 2.2, 7);
+      var cn = g.attributes.position.count, carr = [];
+      var gc = new THREE.Color(0x3d7d44);
+      for (var ci2 = 0; ci2 < cn; ci2++) carr.push(gc.r, gc.g, gc.b);
+      g.setAttribute("color", new THREE.Float32BufferAttribute(carr, 3));
+    }
+    g.translate(0, 6.35, 0);
+    return g;
+  }
+
+  // ---------- Loose leaves on the wind ----------
+  var leafIM = null, leafData = [], leafDummy = null;
+  var LEAF_N = 200;
+  function respawnLeaf(L, randomAge) {
+    var p = playerPos(), src = null;
+    if (leafSources.length) {
+      for (var tries = 0; tries < 8; tries++) {
+        var cand = leafSources[(Math.random() * leafSources.length) | 0];
+        var dx = cand.x - p.x, dz = cand.z - p.z;
+        if (dx * dx + dz * dz < 12100) { src = cand; break; }
+      }
+    }
+    if (src) {
+      var a = rand(0, Math.PI * 2), rr = Math.sqrt(Math.random()) * src.r;
+      L.x = src.x + Math.cos(a) * rr; L.z = src.z + Math.sin(a) * rr;
+      L.y = src.y + rand(-0.4, 0.7);
+    } else {
+      L.x = p.x + rand(-32, 32); L.z = p.z + rand(-32, 32); L.y = rand(3.5, 8.5);
+    }
+    if (randomAge) L.y = Math.max(0.3, L.y - rand(0, 3.5));
+    L.state = 0; L.rest = 0;
+  }
+  function buildFlyingLeaves() {
+    var geo = leafCardBase();
+    geo.scale(1.1, 1.1, 1.1);
+    var m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
+    leafIM = new THREE.InstancedMesh(geo, m, LEAF_N);
+    leafIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    leafIM.frustumCulled = false;
+    leafDummy = new THREE.Object3D();
+    var cTint = new THREE.Color(), tints = [0x4a7c2f, 0x5d9440, 0x6fa845, 0x87a03c, 0x3c6b2a];
+    for (var i = 0; i < LEAF_N; i++) {
+      leafData.push({ x: 0, y: -20, z: 0, rx: rand(0, 6.28), ry: rand(0, 6.28), rz: rand(0, 6.28), sx: rand(1.2, 3.0), sy: rand(1.2, 3.0), ph: rand(0, 6.28), fall: rand(0.32, 0.65), rest: 0, state: 0 });
+      cTint.setHex(tints[i % tints.length]);
+      leafIM.setColorAt(i, cTint);
+      respawnLeaf(leafData[i], true);
+    }
+    if (leafIM.instanceColor) leafIM.instanceColor.needsUpdate = true;
+    scene.add(leafIM);
+  }
+  // per-frame wind: sway the crowns, fly the loose leaves, and set
+  // the wind sound level — near-silent in a breeze, a clear rushing
+  // noise while a heavy gust is crossing
+  function updateWindAndLeaves(dt, t) {
+    var wl = windLevel(t);
+    windState.strength = wl.s; windState.gust = wl.gust;
+    windUniforms.time.value = t; windUniforms.strength.value = wl.s;
+    var da = 0.85 + Math.sin(t * 0.045) * 0.5;
+    windState.dirX = Math.cos(da); windState.dirZ = Math.sin(da) * 0.65;
+    for (var i = 0; i < swayCrowns.length; i++) {
+      var sw = swayCrowns[i], amp = (0.25 + wl.s * 1.15) * sw.amp;
+      sw.m.rotation.z = (Math.sin(t * 1.45 + sw.ph) * 0.021 + Math.sin(t * 2.9 + sw.ph * 1.7) * 0.006) * amp;
+      sw.m.rotation.x = Math.cos(t * 1.12 + sw.ph * 1.3) * 0.016 * amp;
+    }
+    if (!leafIM) buildFlyingLeaves();
+    var p = playerPos();
+    var wsp = 0.7 + wl.s * 3.6;
+    for (var j = 0; j < LEAF_N; j++) {
+      var L = leafData[j];
+      var dxp = L.x - p.x, dzp = L.z - p.z;
+      if (dxp * dxp + dzp * dzp > 16900) respawnLeaf(L, false);
+      if (L.state === 0) {
+        L.ph += dt * (1.6 + wl.s * 2.2);
+        L.x += (windState.dirX * wsp + Math.sin(L.ph * 1.3) * 0.5) * dt;
+        L.z += (windState.dirZ * wsp + Math.cos(L.ph * 1.05) * 0.5) * dt;
+        var lift = wl.gust > 0.2 ? Math.sin(t * 0.8 + L.ph) * wl.gust * 1.1 : 0;
+        L.y += (-L.fall * (0.6 + 0.4 * Math.sin(L.ph * 2.1)) + lift) * dt;
+        if (L.y < 0.1) L.y = 0.1;
+        L.rx += L.sx * dt * (0.5 + wl.s); L.rz += L.sy * dt * (0.5 + wl.s);
+        if (L.y <= 0.11) { L.state = 1; L.rest = rand(0.8, 2.8); }
+      } else {
+        L.rest -= dt;
+        if (wl.gust > 0.55 && Math.random() < dt * 0.8) { L.state = 0; L.y = 0.35; }
+        else if (L.rest <= 0) respawnLeaf(L, false);
+      }
+      leafDummy.position.set(L.x, L.y, L.z);
+      leafDummy.rotation.set(L.rx, L.ry, L.rz);
+      leafDummy.updateMatrix();
+      leafIM.setMatrixAt(j, leafDummy.matrix);
+    }
+    leafIM.instanceMatrix.needsUpdate = true;
+    if (AC && windGainNode) {
+      var target = 0;
+      if (soundOn) {
+        var over = clamp((wl.s - 0.40) / 0.60, 0, 1);
+        target = Math.pow(over, 1.6) * 0.21 * (0.78 + 0.22 * Math.sin(t * 2.2) * Math.sin(t * 0.63 + 1.0));
+      }
+      windGainSm += (target - windGainSm) * Math.min(1, dt * 1.6);
+      windGainNode.gain.value = windGainSm;
+      windFilterNode.frequency.value = 290 + wl.s * 640 + Math.sin(t * 1.6) * 50 * wl.s;
     }
   }
 
@@ -2692,14 +3049,12 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     // small trees around the house, like the photo
     function homeTree(x, z, s) {
       var tg = new THREE.Group();
-      var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 1.5, 7), woodDarkMat);
-      trunk.position.y = 0.75; trunk.castShadow = true; tg.add(trunk);
-      var fol = mat(0x4a7a34, 0.95, 0);
-      [[0, 2.0, 0, 0.95], [0.55, 1.65, 0.15, 0.62], [-0.5, 1.75, -0.1, 0.58]].forEach(function (p) {
-        var f = new THREE.Mesh(new THREE.SphereGeometry(p[3], 8, 7), fol);
-        f.position.set(p[0], p[1], p[2]); f.castShadow = true; tg.add(f);
-      });
+      var tr = new THREE.Mesh(homeTreeVar.wood, treeWoodMat); tr.castShadow = true; tg.add(tr);
+      var cr = new THREE.Mesh(homeTreeVar.crown, treeLeafMat);
+      cr.position.set(homeTreeVar.topX, homeTreeVar.crownY, homeTreeVar.topZ); cr.castShadow = true; tg.add(cr);
+      swayCrowns.push({ m: cr, ph: rand(0, Math.PI * 2), amp: rand(0.7, 1.1) });
       tg.position.set(x, 0.22, z); tg.scale.setScalar(s || 1); group.add(tg);
+      leafSources.push({ x: HOME_X + x, z: HOME_Z + z, y: 0.22 + (homeTreeVar.crownY + 0.7) * (s || 1), r: 1.1 * (s || 1) });
     }
     homeTree(-15.6, 3.4, 1.15); homeTree(-4.6, 6.9, 0.8); homeTree(14.9, 7.4, 1.0); homeTree(15.4, -3.4, 1.2);
     // lawn strips at the sides of the plot
@@ -3251,13 +3606,15 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
 
   // ---------- Palm trees (instanced: 2 draw calls for every palm) ----------
   var trunkMat = mat(0x7a5c3e, 0.95, 0);
-  var frondMat = mat(0x3d7d44, 0.8, 0); frondMat.side = THREE.DoubleSide;
+  var frondMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
+  windify(frondMat, 5.6, 9.2, 0.30, "palm");
   var palmXforms = [];
   function palm(x, z, s) {
     if (inSpawnView(x, z)) return;   // never plant a palm in the player's face at spawn
     palmXforms.push({ x: x, z: z, s: s || 1, rot: rand(0, Math.PI * 2), lean: rand(-0.09, 0.09) });
     addCollider(x, z, 0.45, 0.45);
     addCamCrown(x, z, 7.0 * (s || 1), 3.1 * (s || 1));
+    leafSources.push({ x: x, z: z, y: 6.9 * (s || 1), r: 2.9 * (s || 1) });
   }
   for (var px = -176; px <= 176; px += 16) {
     if (Math.abs(px % BLOCK) < 8) continue;
@@ -3273,31 +3630,10 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   (function buildPalms() {
     var trunkGeo = new THREE.CylinderGeometry(0.22, 0.34, 6.4, 6);
     trunkGeo.translate(0, 3.2, 0);
-    var frondProto = new THREE.ConeGeometry(0.5, 5.6, 5, 6);
-    frondProto.translate(0, 2.8, 0);
-    // flatten each cone into a leaf blade that arches out and droops at the tip
-    var fpa = frondProto.attributes.position;
-    for (var fv = 0; fv < fpa.count; fv++) {
-      var ft = fpa.getY(fv) / 5.6;
-      fpa.setX(fv, fpa.getX(fv) * 1.55 * (1 - ft * 0.55));
-      fpa.setZ(fv, fpa.getZ(fv) * 0.26 + ft * ft * 1.7);
-    }
-    frondProto.computeVertexNormals();
-    var crownGeo = frondProto;
-    if (THREE.BufferGeometryUtils && THREE.BufferGeometryUtils.mergeGeometries) {
-      var fronds = [];
-      for (var i = 0; i < 10; i++) {
-        var f = frondProto.clone();
-        var m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rand(0.75, 1.3), (i / 10) * Math.PI * 2 + rand(-0.15, 0.15), 0, "YXZ"));
-        f.applyMatrix4(m);
-        fronds.push(f);
-      }
-      crownGeo = THREE.BufferGeometryUtils.mergeGeometries(fronds);
-      crownGeo.translate(0, 6.4, 0);
-    } else {
-      crownGeo = new THREE.ConeGeometry(2.6, 2.2, 7);
-      crownGeo.translate(0, 6.9, 0);
-    }
+    // real fronds now: a curved rib with drooping leaflets in three
+    // tiers (fresh upright, mature arching, old hanging) — built once
+    // in the tree kit and shared by every palm via this instanced mesh
+    var crownGeo = palmCrownGeo();
     var n = palmXforms.length;
     var trunkIM = new THREE.InstancedMesh(trunkGeo, trunkMat, n);
     var crownIM = new THREE.InstancedMesh(crownGeo, frondMat, n);
@@ -3316,12 +3652,13 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
 
   // ---------- Leafy street trees, hedges & grass verges (real streets have these everywhere) ----------
   (function leafyTrees() {
-    // Forked-trunk leafy trees, ported from Unity TreeShape.cs: the crown is
-    // seven noise-displaced icosahedron blobs (flat-shaded, so it reads as
-    // low-poly facets like the preview tree), and the trunk is a tapered
-    // tube that bends slightly and forks into two branches near the top.
-    // Three cached variants are shared by every street tree. The beach
-    // palms further up the file keep their own look, untouched.
+    // Real leafy trees from the tree kit above: a bending trunk that
+    // forks into five branches and twigs you can see under a crown of
+    // individual leaf cards in layered greens, with gaps through it.
+    // Three shared variants cover every street tree, and each crown
+    // rocks gently in the breeze. The old blob-crown builders below
+    // (treeNoise / icoBase / crownGeo / trunkGeo) are retired — kept
+    // only so nothing else that names them breaks.
     function treeNoise(x, y, z, s) {
       var xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
       var fx = x - xi, fy = y - yi, fz = z - zi;
@@ -3415,12 +3752,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       g.computeVertexNormals();
       return g;
     }
-    var trunkGeos = [trunkGeo(3, 4.5), trunkGeo(4, 4.5), trunkGeo(5, 4.5)];
-    var crownGeos = [crownGeo(3, 3.0), crownGeo(4, 3.0), crownGeo(5, 3.0)];
-    var trunkM = mat(0x5d4630, 0.95, 0); trunkM.side = THREE.DoubleSide;
-    var folMats = [0x336b2b, 0x457a2e, 0x2b5c30].map(function (c) {
-      return new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, metalness: 0, flatShading: true });
-    });
+    var treeVars = [makeTreeVariant(3, 4.6, 3.0, 11), makeTreeVariant(4, 4.6, 3.0, 11), makeTreeVariant(5, 4.9, 3.2, 11)];
     var spots = [];
     for (var sx = -3; sx <= 3; sx++) for (var sz = -3; sz <= 1; sz++) {
       // on the pavement corners of each block, clear of the buildings at the centre
@@ -3437,9 +3769,10 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       if (inSpawnView(s.x, s.z)) return;   // keep the spawn view clear of crowns
       var g = new THREE.Group();
       var v = Math.floor(Math.random() * 3);
-      var tr = new THREE.Mesh(trunkGeos[v], trunkM); tr.castShadow = true; g.add(tr);
-      var crown = new THREE.Mesh(crownGeos[v], folMats[v]);
-      crown.position.y = 4.6; crown.castShadow = true; g.add(crown);
+      var tr = new THREE.Mesh(treeVars[v].wood, treeWoodMat); tr.castShadow = true; g.add(tr);
+      var crown = new THREE.Mesh(treeVars[v].crown, treeLeafMat);
+      crown.position.set(treeVars[v].topX, treeVars[v].crownY, treeVars[v].topZ); crown.castShadow = true; g.add(crown);
+      swayCrowns.push({ m: crown, ph: rand(0, Math.PI * 2), amp: rand(0.7, 1.15) });
       var sc = rand(0.85, 1.3);
       g.scale.setScalar(sc);
       g.position.set(s.x, s.beach ? 0.04 : 0.2, s.z);
@@ -3447,6 +3780,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       scene.add(g);
       addCollider(s.x, s.z, 0.4, 0.4);
       addCamCrown(s.x, s.z, 4.6 * sc, 4.3 * sc);
+      leafSources.push({ x: s.x, z: s.z, y: (treeVars[v].crownY + 1.1) * sc, r: 2.9 * sc });
       // grass verge patch under street trees on the blocks
       if (Math.abs(s.z) < 76) {
         var patch = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 5.4), grassMatShared);
@@ -5380,6 +5714,20 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       var bp = AC.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1600;
       skidOsc.connect(bp); bp.connect(skidGain); skidGain.connect(AC.destination);
       skidOsc.start();
+      // wind: a looped bed of soft filtered noise, generated here (no
+      // audio files). updateWindAndLeaves rides its gain and filter
+      // with the wind strength — near-silent in a breeze, a clear
+      // rushing sound while a heavy gust crosses.
+      var wlen = AC.sampleRate * 2;
+      var wbuf = AC.createBuffer(1, wlen, AC.sampleRate);
+      var wd = wbuf.getChannelData(0), wlast = 0;
+      for (var wi = 0; wi < wlen; wi++) { var wn = Math.random() * 2 - 1; wlast = (wlast + 0.03 * wn) / 1.03; wd[wi] = wlast * 3.2; }
+      windNoise = AC.createBufferSource(); windNoise.buffer = wbuf; windNoise.loop = true;
+      windFilterNode = AC.createBiquadFilter(); windFilterNode.type = "bandpass"; windFilterNode.frequency.value = 420; windFilterNode.Q.value = 0.55;
+      var windLP = AC.createBiquadFilter(); windLP.type = "lowpass"; windLP.frequency.value = 1400;
+      windGainNode = AC.createGain(); windGainNode.gain.value = 0;
+      windNoise.connect(windFilterNode); windFilterNode.connect(windLP); windLP.connect(windGainNode); windGainNode.connect(AC.destination);
+      windNoise.start();
     } catch (e) { AC = null; }
   }
   function beep(freq, dur, type, vol, when) {
@@ -6921,6 +7269,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       updateTraffic(dt);
       updateExpansion(dt, tNow);
       updatePeds(dt);
+      updateWindAndLeaves(dt, tNow);
 
       if (!G.started) {
         updateIdle(dt);
@@ -7578,13 +7927,20 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       scene.add(shIM);
     }
     if (treePtsX.length) {
-      var trIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14, 0.2, 2.4, 6), trunkMat, treePtsX.length);
-      var crIM = new THREE.InstancedMesh(new THREE.SphereGeometry(1.7, 8, 7), mat(0x3d7d44, 0.9, 0), treePtsX.length);
+      // real trees here too: branched trunk + leaf-card crown from the
+      // tree kit, instanced — two draw calls for every colony tree
+      var ctv = makeTreeVariant(11, 3.4, 1.7, 8);
+      var trIM = new THREE.InstancedMesh(ctv.wood, treeWoodMat, treePtsX.length);
+      var crIM = new THREE.InstancedMesh(ctv.crown, colonyLeafMat, treePtsX.length);
+      var ctvV = new THREE.Vector3();
       treePtsX.forEach(function (p, i) {
         dummy.rotation.set(0, i * 2.3, 0); dummy.scale.setScalar(p.s);
-        dummy.position.set(p.x, 1.2, p.z); dummy.updateMatrix(); trIM.setMatrixAt(i, dummy.matrix);
-        dummy.position.set(p.x, 3.1, p.z); dummy.updateMatrix(); crIM.setMatrixAt(i, dummy.matrix);
+        dummy.position.set(p.x, 0, p.z); dummy.updateMatrix(); trIM.setMatrixAt(i, dummy.matrix);
+        ctvV.set(ctv.topX, ctv.crownY, ctv.topZ).applyMatrix4(dummy.matrix);
+        dummy.position.copy(ctvV); dummy.updateMatrix(); crIM.setMatrixAt(i, dummy.matrix);
+        leafSources.push({ x: p.x, z: p.z, y: (ctv.crownY + 0.8) * p.s, r: 1.8 * p.s });
       });
+      trIM.castShadow = true; crIM.castShadow = true;
       scene.add(trIM, crIM);
     }
   })();

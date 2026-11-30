@@ -145,3 +145,4 @@ taskbar, tap again or Esc to come out, and the icon changes.
   tap MAP / PROFILE (or press M / P) to open one, tap again or its
   HIDE button to close it. Trees and palms are kept out of the
   camera's view, so no tree blocks the street in front of the player.
+- Real trees with leaves and branches, wind and wind sound: street trees, colony trees and palms are built from real parts — trunks forking into visible branches, crowns of hundreds of individual leaf blades in varied greens, and palm fronds of separate drooping leaflets. A breeze sways the crowns, loose leaves fly, drift and swirl across the streets, and when a heavy gust crosses you hear the rushing wind (quiet in a light breeze, louder in a gust).
