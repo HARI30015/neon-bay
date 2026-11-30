@@ -47,9 +47,9 @@ taskbar, tap again or Esc to come out, and the icon changes.
 
 - WASD move · Shift run · Space jump
 - Mouse — move to look around (no click, no drag, no pointer lock)
-- E enter / exit the supercar or the bike · in the supercar: WASD drive, Space handbrake
+- E enter / exit the supercar or the bike · in the supercar: WASD drive, S foot brake (hold to reverse), Space handbrake — separate from the foot brake, locks the rear wheels
 - E at a glowing building door — go inside · inside, E at the EXIT door — back out
-- C or V change camera angle — on foot: Follow · Front · Top · Side · Person's view; in the supercar: Front · Mirror · Door · Top (default Front)
+- C or V change camera angle — on foot: Follow · Front · Top · Side · Person's view; in the supercar: Front · Mirror · Door · Top · Inside (default Front) — Inside is from the driver's seat, with the steering wheel, the gear stick and the road ahead
 - M map · P profile · B backpack · top-right gear opens Settings
 - On a phone, use the on-screen buttons.
 
@@ -146,3 +146,4 @@ taskbar, tap again or Esc to come out, and the icon changes.
   HIDE button to close it. Trees and palms are kept out of the
   camera's view, so no tree blocks the street in front of the player.
 - Real trees with leaves and branches, wind and wind sound: street trees, colony trees and palms are built from real parts — trunks forking into visible branches, crowns of hundreds of individual leaf blades in varied greens, and palm fronds of separate drooping leaflets. A breeze sways the crowns, loose leaves fly, drift and swirl across the streets, and when a heavy gust crosses you hear the rushing wind (quiet in a light breeze, louder in a gust).
+- Distinct brake sound, separate foot brake and handbrake, and an inside-car view: S is the foot brake with its own squeal that screeches harder at speed, Space is a separate handbrake that locks the rear wheels with a ratchet click as you pull it (and a click as you release it). A new Inside camera view (C cycles to it) puts you in the driver's seat — the man holding the gear stick, the steering wheel turning with A/D, and the road ahead through the windscreen.

@@ -542,9 +542,10 @@
   <div id="speedo" class="plate"><div id="speed">0</div><div id="speed-unit">KM/H</div></div>
   <div id="car-help" class="plate" aria-label="Car controls">
     <div class="car-help-title" id="car-help-title">DRIVING</div>
-    <div class="car-help-row"><span class="control-keys"><b>W</b><b>S</b><b>↑</b><b>↓</b></span><span>Drive forward / reverse</span></div>
+    <div class="car-help-row"><span class="control-keys"><b>W</b><b>↑</b></span><span>Accelerate</span></div>
+    <div class="car-help-row"><span class="control-keys"><b>S</b><b>↓</b></span><span>Foot brake · then reverse</span></div>
     <div class="car-help-row"><span class="control-keys"><b>A</b><b>D</b><b>←</b><b>→</b></span><span>Steer left / right</span></div>
-    <div class="car-help-row"><span class="control-keys"><b>Space</b></span><span>Handbrake</span></div>
+    <div class="car-help-row"><span class="control-keys"><b>Space</b></span><span>Handbrake — locks the rear wheels</span></div>
     <div class="car-help-row"><span class="control-keys"><b>C</b></span><span>Camera view</span></div>
     <div class="car-help-row"><span class="control-keys"><b>E</b></span><span id="car-help-exit">Exit the car</span></div>
   </div>
@@ -818,6 +819,7 @@
         <button class="set-opt" type="button" data-set="carcamera" data-val="2">Mirror</button>
         <button class="set-opt" type="button" data-set="carcamera" data-val="3">Door</button>
         <button class="set-opt" type="button" data-set="carcamera" data-val="6">Top</button>
+        <button class="set-opt" type="button" data-set="carcamera" data-val="1">Inside</button>
       </div>
       <p class="set-note">Used while you sit in the supercar. Same four angles as the C key.</p>
     </div>
@@ -867,9 +869,10 @@
     <div class="controls-card" aria-label="Game controls">
       <div class="control-row"><span class="control-keys"><b>W</b><b>A</b><b>S</b><b>D</b></span><span>Move · Drive car / ride bike (A = left, D = right)</span></div>
       <div class="control-row"><span class="control-keys"><b>Shift</b></span><span>Run</span></div>
-      <div class="control-row"><span class="control-keys"><b>Space</b></span><span>Jump · Handbrake in car / bike</span></div>
+      <div class="control-row"><span class="control-keys"><b>S</b><b>↓</b></span><span>Foot brake in car / bike — slows smoothly with its own squeal (hold to reverse)</span></div>
+      <div class="control-row"><span class="control-keys"><b>Space</b></span><span>Jump · Handbrake in car / bike — separate from the foot brake: locks the rear wheels for a hard, sharp stop, with a ratchet click as you pull it</span></div>
       <div class="control-row"><span class="control-keys"><b>E</b></span><span>Enter / exit car or bike · Enter building</span></div>
-      <div class="control-row"><span class="control-keys"><b>C</b></span><span>— camera: on foot Front / Top / Person's view · in the car Front / Mirror / Door / Top</span></div>
+      <div class="control-row"><span class="control-keys"><b>C</b></span><span>— camera: on foot Front / Top / Person's view · in the car Front / Mirror / Door / Top / Inside — the driver's seat, with the steering wheel, the gear stick and the road ahead</span></div>
       <div class="control-row"><span class="control-keys"><b>Mouse</b></span><span>— move to look around (no click)</span></div>
       <div class="control-row"><span class="control-keys"><b>M</b></span><span>Map</span></div>
       <div class="control-row"><span class="control-keys"><b>P</b></span><span>Profile</span></div>
@@ -4697,9 +4700,10 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     var rm = revMats();
     for (var ri = 0; ri < 8; ri++) g.add(box(0.045, 0.018, 0.015, rm[ri], 0.42 + (ri - 3.5) * 0.056, 1.13, 0.62, false)); // shift-light strip
     g.add(box(0.3, 0.15, 0.95, leather, 0, 0.86, 0.02, false));                // centre console
+    var gearLever = new THREE.Group(); gearLever.position.set(0, 0.93, 0); g.add(gearLever);   // gear lever + knob, one group so it can rock as the gears change
     var gear = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.13, 8), chromeD);
-    gear.position.set(0, 0.99, -0.02); gear.rotation.x = 0.25; g.add(gear);    // gear lever
-    g.add(box(0.055, 0.045, 0.1, carbon, 0, 1.06, -0.035, false));             // gear knob
+    gear.position.set(0, 0.06, -0.02); gear.rotation.x = 0.25; gearLever.add(gear);   // gear lever
+    gearLever.add(box(0.055, 0.045, 0.1, carbon, 0, 0.13, -0.035, false));            // gear knob
     [0.3, 0.44, 0.57].forEach(function (px) { var pd = box(0.085, 0.13, 0.02, chromeD, px, 0.88, 0.62, false); pd.rotation.x = 0.5; g.add(pd); }); // pedals
     // steering wheel with spoke buttons — it turns with the steering
     var steerWheel = new THREE.Group();
@@ -4725,6 +4729,39 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       g.add(box(0.08, 0.1, 0.46, leather, sx + 0.25, 0.92, -0.28, false));
       g.add(box(0.54, 0.035, 0.02, redGlow, sx, 1.1, -0.6, false));            // red seat accent
     });
+    // the driver himself, for the Inside camera view: the man in the
+    // hero's own colours (red shirt, dark trousers), left hand on the
+    // steering wheel, right hand holding the gear knob. Hidden unless
+    // the player is driving this car in the Inside view — updateVehicle
+    // switches him on and keeps his left hand on the turning wheel.
+    var driver = new THREE.Group(); driver.visible = false; g.add(driver);
+    var drvSkin = mat(0xc68642, 0.75, 0), drvShirt = mat(0xe2493b, 0.85, 0),
+        drvPants = mat(0x2f4a73, 0.85, 0), drvHair = mat(0x17100c, 0.95, 0);
+    function drvLimb(ax, ay, az, bx, by, bz, r, m) {
+      var dx = bx - ax, dy = by - ay, dz = bz - az;
+      var len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.01;
+      var mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.82, len, 8), m);
+      mesh.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx / len, dy / len, dz / len));
+      return mesh;
+    }
+    var drvTorso = box(0.4, 0.46, 0.24, drvShirt, 0.42, 1.12, -0.42, false); drvTorso.rotation.x = -0.07; driver.add(drvTorso);   // torso
+    driver.add(drvLimb(0.42, 1.3, -0.4, 0.42, 1.39, -0.4, 0.045, drvSkin));        // neck
+    var drvHead = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), drvSkin);
+    drvHead.position.set(0.42, 1.46, -0.4); driver.add(drvHead);                  // head
+    var drvHairM = new THREE.Mesh(new THREE.SphereGeometry(0.109, 12, 10), drvHair);
+    drvHairM.scale.set(1, 0.72, 1); drvHairM.position.set(0.42, 1.495, -0.415); driver.add(drvHairM);   // hair cap
+    driver.add(box(0.13, 0.13, 0.44, drvPants, 0.31, 0.88, -0.14, false));         // left thigh
+    driver.add(box(0.13, 0.13, 0.44, drvPants, 0.53, 0.88, -0.14, false));         // right thigh
+    driver.add(drvLimb(0.235, 1.26, -0.36, 0.17, 1.04, -0.02, 0.05, drvShirt));    // left upper arm
+    var drvFore = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.036, 1, 8), drvSkin);
+    driver.add(drvFore);                                                           // left forearm — re-aimed at the wheel grip every frame
+    var drvHand = new THREE.Mesh(new THREE.SphereGeometry(0.05, 9, 8), drvSkin);
+    driver.add(drvHand);                                                           // left hand, rides the steering wheel rim
+    driver.add(drvLimb(0.605, 1.26, -0.36, 0.56, 1.03, -0.14, 0.05, drvShirt));    // right upper arm
+    driver.add(drvLimb(0.56, 1.03, -0.14, 0.03, 1.1, -0.03, 0.042, drvSkin));       // right forearm, down to the gear knob
+    var drvHandR = new THREE.Mesh(new THREE.SphereGeometry(0.05, 9, 8), drvSkin);
+    drvHandR.position.set(0.02, 1.1, -0.03); driver.add(drvHandR);                 // right hand holding the gear knob
     // door cards with armrests, rear-view mirror with a real glass face, visors
     [-1, 1].forEach(function (sd) {
       g.add(box(0.3, 0.02, 0.16, dashM, sd * 0.38, 1.155, 0.72, false));       // sun visor
@@ -4799,7 +4836,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       beam.position.set(0, 0.65, L / 2);
       var bt = new THREE.Object3D(); bt.position.set(0, 0, L / 2 + 14); g.add(bt); beam.target = bt; g.add(beam);
     }
-    g.userData = { wheels: wheels, wing: wingG, beam: beam, hl: led, tl: tlS, steerWheel: steerWheel, kind: "car", radius: 1.7, len: L, indL: indMatL, indR: indMatR, exh: exhMat, poolMat: poolMat, cluster: cluster };
+    g.userData = { wheels: wheels, wing: wingG, beam: beam, hl: led, tl: tlS, steerWheel: steerWheel, kind: "car", radius: 1.7, len: L, indL: indMatL, indR: indMatR, exh: exhMat, poolMat: poolMat, cluster: cluster, driver: driver, drvFore: drvFore, drvHand: drvHand, gearLever: gearLever };
     return g;
   }
 
@@ -5690,6 +5727,10 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
 
   // ---------- Audio (synthesized, created on first tap) ----------
   var AC = null, engineOsc = null, engineGain = null, skidOsc = null, skidGain = null;
+  // Brake sound: its own chain (squeal tone + friction hiss through
+  // brakeGain), kept apart from the engine and the wind so braking is
+  // clearly audible as braking. brakeSm is the smoothed 0..1 amount.
+  var brakeOsc = null, brakeGain = null, brakeFilter = null, brakeSm = 0;
   // Settings (session-only, changed from the gear button top-right)
   var soundOn = true, timeScale = 1, graphicsQ = "balanced";
   // Day / Night mode (Settings, gear button): "day" is the default — bright
@@ -5714,6 +5755,26 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       var bp = AC.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1600;
       skidOsc.connect(bp); bp.connect(skidGain); skidGain.connect(AC.destination);
       skidOsc.start();
+      // brake sound: a high squeal tone (sine through a narrow, high
+      // bandpass — nothing like the engine's low sawtooth growl or the
+      // wind's soft low noise) plus a band of friction hiss, both fed
+      // into brakeGain. updateVehicle rides brakeGain / pitch with how
+      // hard the brakes are on: hard braking at speed screeches loud
+      // and high, gentle braking is a soft, low hiss-squeak.
+      brakeOsc = AC.createOscillator(); brakeOsc.type = "sine"; brakeOsc.frequency.value = 900;
+      brakeFilter = AC.createBiquadFilter(); brakeFilter.type = "bandpass"; brakeFilter.frequency.value = 900; brakeFilter.Q.value = 7;
+      brakeGain = AC.createGain(); brakeGain.gain.value = 0;
+      brakeOsc.connect(brakeFilter); brakeFilter.connect(brakeGain); brakeGain.connect(AC.destination);
+      brakeOsc.start();
+      var hlen = AC.sampleRate;
+      var hbuf = AC.createBuffer(1, hlen, AC.sampleRate);
+      var hd = hbuf.getChannelData(0);
+      for (var hi = 0; hi < hlen; hi++) hd[hi] = Math.random() * 2 - 1;
+      var brakeNoise = AC.createBufferSource(); brakeNoise.buffer = hbuf; brakeNoise.loop = true;
+      var hbp = AC.createBiquadFilter(); hbp.type = "bandpass"; hbp.frequency.value = 3400; hbp.Q.value = 0.9;
+      var hg = AC.createGain(); hg.gain.value = 0.4;
+      brakeNoise.connect(hbp); hbp.connect(hg); hg.connect(brakeGain);
+      brakeNoise.start();
       // wind: a looped bed of soft filtered noise, generated here (no
       // audio files). updateWindAndLeaves rides its gain and filter
       // with the wind strength — near-silent in a breeze, a clear
@@ -6007,9 +6068,11 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   // In the CAR, C / V / CAMERA cycle the eight car views (CAR_VIEWS
   // below); on foot and on the bike they cycle the five views above.
   var CAR_VIEWS = ["Follow view", "Inside view", "Mirror view", "Door view", "Front view", "Rear view", "Top view", "Car view"];
-  // Only these four car angles are offered: Front (over the bonnet), Mirror
-  // (at the rear-view mirror), Door (beside the driver's door) and Top.
-  var CAR_VIEW_ORDER = [4, 2, 3, 6];
+  // Only these car angles are offered: Front (over the bonnet), Mirror
+  // (at the rear-view mirror), Door (beside the driver's door), Top and
+  // Inside — the driver's own seat: the man at the steering wheel, the
+  // gear stick in his hand and the road ahead through the windscreen.
+  var CAR_VIEW_ORDER = [4, 2, 3, 6, 1];
   var carView = 4;
   // true only while sitting in the CAR (the bike keeps the on-foot views)
   function drivingCarView() {
@@ -6296,7 +6359,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   bindBtn("btn-left", function () { touchState.left = true; }, function () { touchState.left = false; });
   bindBtn("btn-right", function () { touchState.right = true; }, function () { touchState.right = false; });
   bindBtn("btn-act", function () { tryInteract(); });
-  bindBtn("btn-jump", function () { doJump(); });
+  bindBtn("btn-jump", function () { keys["Space"] = true; doJump(); }, function () { keys["Space"] = false; });   // JUMP on foot; held in a car / on the bike it is the handbrake, same as Space
   el("btn-view").addEventListener("click", function () { initAudio(); cycleCameraView(); });
 
   function inputAxis() {
@@ -6338,6 +6401,8 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       carHelpEl.style.display = "none";
       if (engineGain) engineGain.gain.value = 0;
       if (skidGain) skidGain.gain.value = 0;
+      if (brakeGain) brakeGain.gain.value = 0; brakeSm = 0;
+      if (v.mesh.userData.driver) v.mesh.userData.driver.visible = false;
       sndClick();
     } else {
       var best = null, bestD = 4.2;
@@ -6631,7 +6696,12 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     if (throttle > 0) v.speed += v.accel * dt * (1 - Math.max(v.speed, 0) / (maxF * 1.25));
     else if (throttle < 0) v.speed -= (v.speed > 0.5 ? 20 : 8) * dt;
     else v.speed -= v.speed * 0.55 * dt;                    // engine drag
-    if (handbrake) v.speed -= v.speed * 2.4 * dt;
+    if (handbrake) {   // handbrake: separate from the foot brake — it locks the rear wheels, so on top of the
+                       // proportional drag it bites with a constant force and brings the car to a hard, sharp stop
+      v.speed -= v.speed * 2.4 * dt;
+      var hbBite = 15 * dt;
+      if (Math.abs(v.speed) <= hbBite) v.speed = 0; else v.speed -= Math.sign(v.speed) * hbBite;
+    }
     v.speed = clamp(v.speed, maxR, maxF);
     if (Math.abs(v.speed) < 0.04 && throttle === 0) v.speed = 0;
     var steerMax = v.kind === "bike" ? 0.62 : 0.56;
@@ -6676,7 +6746,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     var spin = v.speed * dt / (v.kind === "car" ? 0.37 : 0.42);
     var wv = (v.wheelVis == null ? v.steerVis : v.wheelVis);
     v.mesh.userData.wheels.forEach(function (w, i) {
-      (w.userData.spin || w).rotation.x += spin;
+      if (!(handbrake && v.kind === "car" && i >= 2)) (w.userData.spin || w).rotation.x += spin;   // the handbrake locks the rear wheels — they stop turning while it is pulled
       if (v.kind === "bike") { if (i === 0) w.rotation.y = wv; }
       else if (i < 2) {
         // front wheels only — the rears always stay straight. A touch of
@@ -6690,6 +6760,32 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       }
     });
     if (v.mesh.userData.steerWheel) v.mesh.userData.steerWheel.rotation.z = -wv * 2.6;
+    // the driver (Inside view): visible only while the player sits in
+    // this car in the Inside camera. His left hand rides the steering
+    // wheel — the forearm is re-aimed every frame from the fixed elbow
+    // to wherever the grip point on the rim has turned to, so the hand
+    // stays on the wheel even at full lock. The gear lever rocks a
+    // little as the gears change: forward under power, back in reverse.
+    var udd = v.mesh.userData;
+    if (udd.driver) {
+      udd.driver.visible = !!(isPlayer && drivingCarView() && carView === 1);
+      if (udd.drvFore && udd.steerWheel) {
+        var swp = udd.steerWheel.position;
+        var grip = new THREE.Vector3(-0.16, 0.02, 0).applyEuler(udd.steerWheel.rotation);
+        var hx = swp.x + grip.x, hy = swp.y + grip.y, hz = swp.z + grip.z;
+        udd.drvHand.position.set(hx, hy, hz);
+        var exx = 0.17, eyy = 1.04, ezz = -0.02;
+        var fdx = hx - exx, fdy = hy - eyy, fdz = hz - ezz;
+        var flen = Math.sqrt(fdx * fdx + fdy * fdy + fdz * fdz) || 0.01;
+        udd.drvFore.position.set((exx + hx) / 2, (eyy + hy) / 2, (ezz + hz) / 2);
+        udd.drvFore.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(fdx / flen, fdy / flen, fdz / flen));
+        udd.drvFore.scale.set(1, flen, 1);
+      }
+      if (udd.gearLever) {
+        var gearT = throttle > 0 ? -0.09 : (throttle < 0 && v.speed <= 0.5 ? 0.12 : 0);
+        udd.gearLever.rotation.x = lerp(udd.gearLever.rotation.x, gearT, 1 - Math.pow(0.001, dt));
+      }
+    }
     // lights + instruments that react to driving: brake bar flares when
     // braking, indicators blink on the turning side, the exhaust cores
     // glow hotter with revs, the shift lights and digital cluster track speed
@@ -6723,6 +6819,33 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       var skidding = handbrake && Math.abs(v.speed) > 8;
       skidGain.gain.value = (soundOn && skidding) ? 0.035 : 0;
       skidOsc.frequency.value = 1300 + Math.random() * 300;
+      // FOOT BRAKE sound: on whenever the foot brake is actually
+      // slowing the car (throttle back while rolling forward).
+      // brakeAmt follows speed, so a hard stop from speed screeches,
+      // while a gentle slow-down only hisses softly. Smoothed so it
+      // swells in and fades out with the pedal instead of clicking on
+      // and off. The handbrake does NOT use this sound — it is separate.
+      var brakingNow = throttle < 0 && v.speed > 0.5;
+      var brakeAmt = 0;
+      if (brakingNow && Math.abs(v.speed) > 1.2) {
+        var spdK = clamp(Math.abs(v.speed) / v.topSpeed, 0, 1);
+        brakeAmt = 0.22 + 0.78 * spdK;
+      }
+      brakeSm += ((soundOn ? brakeAmt : 0) - brakeSm) * Math.min(1, dt * 9);
+      if (brakeSm < 0.003) brakeSm = brakeAmt > 0 ? brakeSm : 0;
+      if (brakeGain) {
+        brakeGain.gain.value = brakeSm * 0.085;
+        var bfq = 720 + brakeSm * 980 + Math.random() * 70;
+        brakeOsc.frequency.value = bfq;
+        brakeFilter.frequency.value = bfq;
+      }
+      // HANDBRAKE sound — its own, different from the foot brake: a
+      // ratchet click-clack as the lever is pulled up, one click as it
+      // is let off. While it stays pulled at speed, the locked rear
+      // wheels screech — that is the skid sound just above.
+      if (handbrake && !v.hbPrev) { for (var rk = 0; rk < 5; rk++) beep(1400 + rk * 130, 0.03, "square", 0.05, rk * 0.045); }
+      if (!handbrake && v.hbPrev) beep(880, 0.05, "square", 0.05);
+      v.hbPrev = !!handbrake;
     }
     if (isPlayer) speedEl.textContent = Math.round(Math.abs(v.speed) * 3.6);
   }
@@ -8457,7 +8580,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       var kind = b.getAttribute("data-set"), val = b.getAttribute("data-val");
       if (kind === "sound") {
         soundOn = val === "on";
-        if (!soundOn && AC) { if (engineGain) engineGain.gain.value = 0; if (skidGain) skidGain.gain.value = 0; }
+        if (!soundOn && AC) { if (engineGain) engineGain.gain.value = 0; if (skidGain) skidGain.gain.value = 0; if (brakeGain) brakeGain.gain.value = 0; brakeSm = 0; }
         toast(soundOn ? "SOUND ON" : "SOUND OFF", "Engine and game sounds");
       } else if (kind === "camera") {
         setCamView(parseInt(val, 10));
