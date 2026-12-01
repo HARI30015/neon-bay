@@ -545,7 +545,7 @@
     <div class="car-help-row"><span class="control-keys"><b>W</b><b>↑</b></span><span>Accelerate</span></div>
     <div class="car-help-row"><span class="control-keys"><b>S</b><b>↓</b></span><span>Foot brake (screech) · then reverse (beeps)</span></div>
     <div class="car-help-row"><span class="control-keys"><b>A</b><b>D</b><b>←</b><b>→</b></span><span>Steer left / right</span></div>
-    <div class="car-help-row"><span class="control-keys"><b>Space</b></span><span>Handbrake — locks the rear wheels (beeps, never screeches)</span></div>
+    <div class="car-help-row"><span class="control-keys"><b>Space</b></span><span>Handbrake — locks the rear wheels (silent)</span></div>
     <div class="car-help-row"><span class="control-keys"><b>C</b></span><span>Camera view</span></div>
     <div class="car-help-row"><span class="control-keys"><b>E</b></span><span id="car-help-exit">Exit the car</span></div>
   </div>
@@ -870,7 +870,7 @@
       <div class="control-row"><span class="control-keys"><b>W</b><b>A</b><b>S</b><b>D</b></span><span>Move · Drive car / ride bike (A = left, D = right)</span></div>
       <div class="control-row"><span class="control-keys"><b>Shift</b></span><span>Run</span></div>
       <div class="control-row"><span class="control-keys"><b>S</b><b>↓</b></span><span>Foot brake in car / bike — slows smoothly with its own screech (hold to reverse — reversing beeps)</span></div>
-      <div class="control-row"><span class="control-keys"><b>Space</b></span><span>Jump · Handbrake in car / bike — separate from the foot brake: locks the rear wheels for a hard, sharp stop, and beeps like reversing (never screeches), with a ratchet click as you pull it</span></div>
+      <div class="control-row"><span class="control-keys"><b>Space</b></span><span>Jump · Handbrake in car / bike — separate from the foot brake: locks the rear wheels for a hard, sharp stop, silent, with a ratchet click as you pull it</span></div>
       <div class="control-row"><span class="control-keys"><b>E</b></span><span>Enter / exit car or bike · Enter building</span></div>
       <div class="control-row"><span class="control-keys"><b>C</b></span><span>— camera: on foot Front / Top / Person's view · in the car Front / Mirror / Door / Top / Inside — the driver's seat, with the steering wheel, the gear stick, the dashboard and controls, and the road ahead</span></div>
       <div class="control-row"><span class="control-keys"><b>Mouse</b></span><span>— move to look around (no click)</span></div>
@@ -6875,11 +6875,11 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       var rpm = Math.abs(v.speed) / v.topSpeed;
       engineOsc.frequency.value = 55 + rpm * 165;
       engineGain.gain.value = soundOn ? 0.028 + rpm * 0.05 : 0;
-      // HANDBRAKE no longer screeches: the old skid oscillator
-      // (square tone ~1300 Hz) was the "same sound" the handbrake
-      // played at speed. It is silenced for good — Space now beeps
-      // (see the beeper below), so the handbrake never plays the
-      // same sound as the foot brake.
+      // HANDBRAKE is silent: the old skid oscillator (square tone
+      // ~1300 Hz) was the "same sound" the handbrake played at
+      // speed. It is silenced for good, and the reverse beeper below
+      // no longer sounds for the handbrake either — Space makes no
+      // sustained sound at all, only the ratchet clicks below.
       if (skidGain) skidGain.gain.value = 0;
       // FOOT BRAKE sound: on whenever the foot brake is actually
       // slowing the car (throttle back while rolling forward).
@@ -6909,24 +6909,22 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
           brakeSrc = null;
         }
       }
-      // REVERSE BEEPER — also the HANDBRAKE beeper: it sounds while
-      // the car is actually moving backwards (speed < -0.5) OR while
-      // the handbrake (Space) is held and the car is moving. Beep-
-      // beep-beep: 0.35 s on, 0.35 s off, one chain and one pattern,
-      // so holding Space while also reversing does not double the
-      // beeps. It takes over from the brake screech in both cases —
-      // the screech above only sounds while braking forward with
-      // Space released, so the two never play at once. Stops the
-      // moment reversing / the handbrake stops, the car stops, the
-      // player exits, or Sound is off.
+      // REVERSE BEEPER — reversing only: it sounds while the car is
+      // actually moving backwards (speed < -0.5) and nowhere else.
+      // The handbrake (Space) is silent — it never triggers this
+      // beeper. Beep-beep-beep: 0.35 s on, 0.35 s off. The screech
+      // above only sounds while braking forward with Space released,
+      // so the two never play at once. Stops the moment reversing
+      // stops, the car stops, the player exits, or Sound is off.
       var reversingNow = v.speed < -0.5;
-      var beepOn = (reversingNow || (handbrake && Math.abs(v.speed) > 0.5)) && ((performance.now() / 1000) % 0.7) < 0.35;
+      var beepOn = reversingNow && ((performance.now() / 1000) % 0.7) < 0.35;
       revSm += (((soundOn && beepOn) ? 1 : 0) - revSm) * Math.min(1, dt * 18);
       if (revGain) revGain.gain.value = revSm * 0.05;
       // HANDBRAKE lever clicks — the short ratchet click-clack as
-      // the lever is pulled up, one click as it is let off. The
-      // sustained sound while it stays pulled is the beeper above,
-      // never a screech (the old skid screech is silenced).
+      // the lever is pulled up, one click as it is let off. There is
+      // no sustained sound while it stays pulled: the handbrake is
+      // silent (the old skid screech is silenced and the reverse
+      // beeper no longer sounds for Space).
       if (handbrake && !v.hbPrev) { for (var rk = 0; rk < 5; rk++) beep(1400 + rk * 130, 0.03, "square", 0.05, rk * 0.045); }
       if (!handbrake && v.hbPrev) beep(880, 0.05, "square", 0.05);
       v.hbPrev = !!handbrake;
