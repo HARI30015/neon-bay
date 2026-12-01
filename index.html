@@ -2431,7 +2431,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   // The Palms Hotel's door palms use the same real frond crown as
   // every other palm (built once, shared by both) — no green cones.
   var hotelPalmCrownGeo = null;
-  var hotelFrondMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
+  var hotelFrondMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.35, side: THREE.DoubleSide });
   windify(hotelFrondMat, 4.4, 8.2, 0.22, "hotel");
   function hotelPalmCrown() {
     if (!hotelPalmCrownGeo) hotelPalmCrownGeo = palmCrownGeo();
@@ -2680,15 +2680,24 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   // a single leaf: a pointed, V-folded card with a gentle curl,
   // base at the origin, tip up +Y — the one shape every leaf reuses
   function leafCardBase() {
-    var g = new THREE.PlaneGeometry(0.38, 0.56, 2, 2);
+    var g = new THREE.PlaneGeometry(0.38, 0.56, 4, 6);
     var p = g.attributes.position;
+    var cols = [];
     for (var i = 0; i < p.count; i++) {
       var y = p.getY(i), v = (y + 0.28) / 0.56;
       var w = Math.pow(Math.sin(Math.PI * Math.pow(clamp(v, 0, 1), 0.75)), 0.7);
       var x = p.getX(i) * Math.max(0.02, w);
       var z = (0.19 - Math.abs(p.getX(i))) * 0.5 + Math.sin(v * Math.PI) * 0.05 - v * v * 0.04;
       p.setXYZ(i, x, y, z);
+      // glossy 3D-leaf shading baked per vertex: pale glossy green at
+      // the centre fading to darker green at the edges, with a lighter
+      // vein line down the middle (the centre column of vertices).
+      var edge = Math.min(1, Math.abs(x) / 0.19);
+      var bright = 1.18 - edge * 0.62;
+      var vein = Math.abs(x) < 0.03 ? 1.35 : 1;
+      cols.push(0.62 * bright * vein, 0.92 * bright * vein, 0.55 * bright * vein);
     }
+    g.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
     g.translate(0, 0.28, 0);
     g.computeVertexNormals();
     return g;
@@ -2699,7 +2708,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   // can see sky and branches through the canopy
   function leafClusterGeo(seed, centres, perCluster, leafScale) {
     var base = leafCardBase();
-    var bp = base.attributes.position, bn = base.attributes.normal, bi = base.index;
+    var bp = base.attributes.position, bn = base.attributes.normal, bi = base.index, bc = base.attributes.color;
     var pos = [], nor = [], col = [], idx = [];
     var dummy = new THREE.Object3D(), nv = new THREE.Vector3(), vv = new THREE.Vector3();
     centres.forEach(function (c, ci) {
@@ -2717,7 +2726,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
           pos.push(e[0] * vv.x + e[4] * vv.y + e[8] * vv.z + e[12], e[1] * vv.x + e[5] * vv.y + e[9] * vv.z + e[13], e[2] * vv.x + e[6] * vv.y + e[10] * vv.z + e[14]);
           nv.fromBufferAttribute(bn, vi).transformDirection(dummy.matrix);
           nor.push(nv.x, nv.y, nv.z);
-          col.push(cc.r * shade, cc.g * shade, cc.b * shade);
+          col.push(cc.r * shade * bc.getX(vi), cc.g * shade * bc.getY(vi), cc.b * shade * bc.getZ(vi));
         }
         for (var ii = 0; ii < bi.count; ii++) idx.push(bi.getX(ii) + off);
       }
@@ -2782,8 +2791,8 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     return { wood: wood, crown: crown, topX: topP[0], crownY: topP[1], topZ: topP[2] };
   }
   var treeWoodMat = mat(0x5d4630, 0.95, 0); treeWoodMat.side = THREE.DoubleSide;
-  var treeLeafMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
-  var colonyLeafMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
+  var treeLeafMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.42, metalness: 0, clearcoat: 0.9, clearcoatRoughness: 0.28, side: THREE.DoubleSide });
+  var colonyLeafMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.42, metalness: 0, clearcoat: 0.9, clearcoatRoughness: 0.28, side: THREE.DoubleSide });
   windify(colonyLeafMat, -0.8, 2.0, 0.16, "colony");
   var homeTreeVar = makeTreeVariant(9, 1.7, 1.0, 9);
 
@@ -2797,7 +2806,8 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
       var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
       var off = pos.length / 3;
-      [a, b, c].forEach(function (p) { pos.push(p[0], p[1], p[2]); nor.push(nx / l, ny / l, nz / l); col.push(cc.r, cc.g, cc.b); });
+      var ccs = Array.isArray(cc) ? cc : [cc, cc, cc];
+      [a, b, c].forEach(function (p, pi) { pos.push(p[0], p[1], p[2]); nor.push(nx / l, ny / l, nz / l); col.push(ccs[pi].r, ccs[pi].g, ccs[pi].b); });
       idx.push(off, off + 1, off + 2);
     }
     function quad(a, b, c, d, cc) { tri(a, b, c, cc); tri(a, c, d, cc); }
@@ -2816,7 +2826,8 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
         var dir = [sd * 0.92, -(0.5 + tt * 0.55), 0.38];
         var dl = Math.sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
         var tip = [sp[0] + dir[0] / dl * ll, sp[1] + dir[1] / dl * ll, sp[2] + dir[2] / dl * ll];
-        tri([sp[0] - 0.035, sp[1] + 0.01, sp[2] - 0.06], [sp[0] + 0.035, sp[1] - 0.01, sp[2] + 0.06], tip, lc);
+        var lcD = lc.clone().multiplyScalar(0.72), lcL = lc.clone().multiplyScalar(1.3);
+        tri([sp[0] - 0.035, sp[1] + 0.01, sp[2] - 0.06], [sp[0] + 0.035, sp[1] - 0.01, sp[2] + 0.06], tip, [lcD, lcD, lcL]);
       }
     }
     var g = new THREE.BufferGeometry();
@@ -2883,7 +2894,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   function buildFlyingLeaves() {
     var geo = leafCardBase();
     geo.scale(1.1, 1.1, 1.1);
-    var m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
+    var m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.45, metalness: 0, clearcoat: 0.9, clearcoatRoughness: 0.3, side: THREE.DoubleSide });
     leafIM = new THREE.InstancedMesh(geo, m, LEAF_N);
     leafIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     leafIM.frustumCulled = false;
@@ -3609,7 +3620,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
 
   // ---------- Palm trees (instanced: 2 draw calls for every palm) ----------
   var trunkMat = mat(0x7a5c3e, 0.95, 0);
-  var frondMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
+  var frondMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.35, side: THREE.DoubleSide });
   windify(frondMat, 5.6, 9.2, 0.30, "palm");
   var palmXforms = [];
   function palm(x, z, s) {
@@ -4704,6 +4715,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     var gear = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.13, 8), chromeD);
     gear.position.set(0, 0.06, -0.02); gear.rotation.x = 0.25; gearLever.add(gear);   // gear lever
     gearLever.add(box(0.055, 0.045, 0.1, carbon, 0, 0.13, -0.035, false));            // gear knob
+    gearLever.add(box(0.03, 0.02, 0.03, mat(0xff2a1e, 0.4, 0, 0xff2a1e, 0.9), 0, 0.155, -0.04, false));   // glowing cap on the gear knob — makes the gear easy to spot in the Inside view
     [0.3, 0.44, 0.57].forEach(function (px) { var pd = box(0.085, 0.13, 0.02, chromeD, px, 0.88, 0.62, false); pd.rotation.x = 0.5; g.add(pd); }); // pedals
     // steering wheel with spoke buttons — it turns with the steering
     var steerWheel = new THREE.Group();
@@ -4735,8 +4747,8 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     // the player is driving this car in the Inside view — updateVehicle
     // switches him on and keeps his left hand on the turning wheel.
     var driver = new THREE.Group(); driver.visible = false; g.add(driver);
-    var drvSkin = mat(0xc68642, 0.75, 0), drvShirt = mat(0xe2493b, 0.85, 0),
-        drvPants = mat(0x2f4a73, 0.85, 0), drvHair = mat(0x17100c, 0.95, 0);
+    var drvSkin = mat(0xc68642, 0.75, 0, 0xc68642, 0.18), drvShirt = mat(0xe2493b, 0.85, 0, 0xe2493b, 0.38),
+        drvPants = mat(0x2f4a73, 0.85, 0, 0x2f4a73, 0.15), drvHair = mat(0x17100c, 0.95, 0);
     function drvLimb(ax, ay, az, bx, by, bz, r, m) {
       var dx = bx - ax, dy = by - ay, dz = bz - az;
       var len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.01;
@@ -7118,15 +7130,19 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     var rx = Math.cos(heading), rz = -Math.sin(heading);  // right-hand side
     var tx, ty, tz, lx, ly, lz, snap = false;
     var isTopView = carMode ? (view === 6) : (view === 2);
-    if (carMode && view === 1) {   // INSIDE CAR — from the driver's seat
+    if (carMode && view === 1) {   // INSIDE CAR — over the driver's shoulder
       snap = true;
-      // Mouse-look turns the driver's head, same feel as first-person on
-      // foot: on the switch frame the eyes first line up with the road.
+      // The camera used to sit AT the driver's eyes (in front of his
+      // chest), so the man himself and the gear lever were behind the
+      // lens and never seen on the live sites. Now it sits behind and
+      // just above him, looking forward over his shoulder: red shirt,
+      // hands on the wheel and gear knob, gear lever and the road
+      // ahead are all in frame. Mouse-look still turns the view.
       if (snapNow) { camYaw = heading + Math.PI; pendLookYaw = 0; camPitch = 0.32; pendLookPitch = 0; }
       var ifx = -Math.sin(camYaw), ifz = -Math.cos(camYaw);   // view forward from the mouse yaw
-      tx = focus.x + rx * 0.42 + fx * 0.28; ty = focusY + 1.06; tz = focus.z + rz * 0.42 + fz * 0.28;
+      tx = focus.x + rx * 0.5 - fx * 1.35; ty = focusY + 1.45; tz = focus.z + rz * 0.5 - fz * 1.35;
       var iPitch = (0.32 - camPitch) * 3;
-      lx = tx + ifx * 10; ly = ty + iPitch; lz = tz + ifz * 10;
+      lx = tx + ifx * 10; ly = ty - 0.55 + iPitch; lz = tz + ifz * 10;
     } else if (carMode && view === 2) {   // INSIDE MIRROR view — at the rear-view mirror, looking back
       snap = true;
       // The camera sits in the middle of the cabin, just under the
