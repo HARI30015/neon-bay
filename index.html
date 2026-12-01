@@ -872,7 +872,7 @@
       <div class="control-row"><span class="control-keys"><b>S</b><b>↓</b></span><span>Foot brake in car / bike — slows smoothly with its own screech (hold to reverse — reversing beeps)</span></div>
       <div class="control-row"><span class="control-keys"><b>Space</b></span><span>Jump · Handbrake in car / bike — separate from the foot brake: locks the rear wheels for a hard, sharp stop, and beeps like reversing (never screeches), with a ratchet click as you pull it</span></div>
       <div class="control-row"><span class="control-keys"><b>E</b></span><span>Enter / exit car or bike · Enter building</span></div>
-      <div class="control-row"><span class="control-keys"><b>C</b></span><span>— camera: on foot Front / Top / Person's view · in the car Front / Mirror / Door / Top / Inside — the driver's seat, with the steering wheel, the gear stick and the road ahead</span></div>
+      <div class="control-row"><span class="control-keys"><b>C</b></span><span>— camera: on foot Front / Top / Person's view · in the car Front / Mirror / Door / Top / Inside — the driver's seat, with the steering wheel, the gear stick, the dashboard and controls, and the road ahead</span></div>
       <div class="control-row"><span class="control-keys"><b>Mouse</b></span><span>— move to look around (no click)</span></div>
       <div class="control-row"><span class="control-keys"><b>M</b></span><span>Map</span></div>
       <div class="control-row"><span class="control-keys"><b>P</b></span><span>Profile</span></div>
@@ -4651,6 +4651,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     var chromeD = new THREE.MeshStandardMaterial({ color: 0x9aa1ab, roughness: 0.24, metalness: 0.95, envMap: ENV, envMapIntensity: 1.1 });
     var mirrorFace = new THREE.MeshStandardMaterial({ color: 0xdfe9f0, roughness: 0.04, metalness: 1, envMap: ENV, envMapIntensity: 1.5 });
     var redGlow = new THREE.MeshStandardMaterial({ color: 0x7d1420, emissive: 0xff2233, emissiveIntensity: 0.9 });
+    var domeMat = new THREE.MeshStandardMaterial({ color: 0xfff2cf, emissive: 0xffd9a0, emissiveIntensity: 1.6 });   // warm cabin dome light, so the driver view reads at night
     // --- smooth lofted supercar body (the curved car from the visualizer) ---
     var CG = window.CAR_GEO || (window.CAR_GEO = {});
     function cgeo(key, src, idx) {
@@ -4733,6 +4734,30 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     steerWheel.rotation.x = -0.35;
     g.add(steerWheel);
     var column = box(0.06, 0.06, 0.3, dashM, 0.42, 0.93, 0.6, false); column.rotation.x = 0.5; g.add(column);
+    // driver-view controls: indicator / wiper stalks flanking the wheel,
+    // air vents on the dash face, and climate knobs + start button on the
+    // centre console ahead of the gear lever — all in the driver's eyeline
+    // in the Inside view, next to the wheel, gear stick and live cluster.
+    var amberTip = new THREE.MeshStandardMaterial({ color: 0x2a1a05, emissive: 0xffa018, emissiveIntensity: 1.6 });
+    var cyanTip = new THREE.MeshStandardMaterial({ color: 0x0b2b33, emissive: 0x19d3e6, emissiveIntensity: 1.6 });
+    var stalkL = box(0.16, 0.018, 0.025, chromeD, 0.24, 0.97, 0.58, false); stalkL.rotation.z = 0.28; g.add(stalkL);   // indicator stalk, left of the wheel
+    g.add(box(0.022, 0.022, 0.028, amberTip, 0.165, 0.945, 0.58, false));        // indicator tip, amber
+    var stalkR = box(0.16, 0.018, 0.025, chromeD, 0.60, 0.97, 0.58, false); stalkR.rotation.z = -0.28; g.add(stalkR);  // wiper stalk, right of the wheel
+    g.add(box(0.022, 0.022, 0.028, cyanTip, 0.675, 0.945, 0.58, false));         // wiper tip, cyan
+    [-0.60, 0.14].forEach(function (vx) {                                        // air vents on the dash face, clear of nav screen and cluster
+      g.add(box(0.14, 0.06, 0.015, gapM, vx, 1.05, 0.585, false));
+      g.add(box(0.12, 0.008, 0.01, chromeD, vx, 1.04, 0.578, false));
+      g.add(box(0.12, 0.008, 0.01, chromeD, vx, 1.06, 0.578, false));
+    });
+    [-0.08, 0, 0.08].forEach(function (kx) {                                     // three climate knobs on the console, ahead of the gear lever
+      var knob = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 0.022, 12), chromeD);
+      knob.position.set(kx, 0.945, 0.30); g.add(knob);
+    });
+    var startBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.034, 0.02, 14), redGlow);
+    startBtn.position.set(0, 0.945, 0.16); g.add(startBtn);                      // red engine-start button
+    g.add(box(0.05, 0.015, 0.03, chromeD, -0.08, 0.942, 0.16, false));          // drive-mode buttons
+    g.add(box(0.05, 0.015, 0.03, chromeD, 0.08, 0.942, 0.16, false));
+    g.add(box(0.34, 0.02, 0.015, domeMat, 0, 1.13, 0.745, false));              // warm dome-light strip on the header rail
     // two sculpted leather seats: stitched texture, bolsters, headrests
     [-0.42, 0.42].forEach(function (sx) {
       g.add(box(0.54, 0.13, 0.52, leather, sx, 0.85, -0.28, false));           // seat base
@@ -4849,7 +4874,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       beam.position.set(0, 0.65, L / 2);
       var bt = new THREE.Object3D(); bt.position.set(0, 0, L / 2 + 14); g.add(bt); beam.target = bt; g.add(beam);
     }
-    g.userData = { wheels: wheels, wing: wingG, beam: beam, hl: led, tl: tlS, steerWheel: steerWheel, kind: "car", radius: 1.7, len: L, indL: indMatL, indR: indMatR, exh: exhMat, poolMat: poolMat, cluster: cluster, driver: driver, drvFore: drvFore, drvHand: drvHand, gearLever: gearLever };
+    g.userData = { wheels: wheels, wing: wingG, beam: beam, hl: led, tl: tlS, steerWheel: steerWheel, kind: "car", radius: 1.7, len: L, indL: indMatL, indR: indMatR, exh: exhMat, poolMat: poolMat, cluster: cluster, driver: driver, drvFore: drvFore, drvHand: drvHand, gearLever: gearLever, canopyGlass: canopyMesh, canopyRoof: roofMesh };
     return g;
   }
 
@@ -6097,10 +6122,11 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   var CAR_VIEWS = ["Follow view", "Inside view", "Mirror view", "Door view", "Front view", "Rear view", "Top view", "Car view"];
   // Only these car angles are offered: Front (over the bonnet), Mirror
   // (at the rear-view mirror), Door (beside the driver's door), Top and
-  // Inside — the driver's own seat: the man at the steering wheel, the
-  // gear stick in his hand and the road ahead through the windscreen.
+    // Inside — the driver's own seat: the man at the steering wheel, the
+    // gear stick in his hand, dashboard and controls, and the road ahead through the windscreen.
   var CAR_VIEW_ORDER = [4, 2, 3, 6, 1];
   var carView = 4;
+  var canopyHiddenCar = null;   // the car whose glass canopy + roof are hidden in the Inside view (restored on any other view / exit)
   // true only while sitting in the CAR (the bike keeps the on-foot views)
   function drivingCarView() {
     return !!(G.mode === "car" && G.drivingVehicle && G.drivingVehicle.kind === "car");
@@ -7145,6 +7171,12 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     // (Forcing follow view indoors made C / CAMERA change only the label.)
     var carMode = !!(isCar && v.kind === "car");
     var view = carMode ? carView : camView;
+    var wantHiddenCar = (carMode && view === 1) ? v.mesh : null;
+    if (wantHiddenCar !== canopyHiddenCar) {
+      if (canopyHiddenCar) { var pu = canopyHiddenCar.userData; if (pu.canopyGlass) pu.canopyGlass.visible = true; if (pu.canopyRoof) pu.canopyRoof.visible = true; }
+      canopyHiddenCar = wantHiddenCar;
+      if (canopyHiddenCar) { var nu = canopyHiddenCar.userData; if (nu.canopyGlass) nu.canopyGlass.visible = false; if (nu.canopyRoof) nu.canopyRoof.visible = false; }
+    }
     var snapNow = camSnap; camSnap = false;
     // Mouse-look: drain the pending movement deltas smoothly (a fraction
     // each frame), only in the views that use them. Pitch stays inside
