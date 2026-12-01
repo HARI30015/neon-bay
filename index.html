@@ -4706,9 +4706,9 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     var dash = box(1.46, 0.2, 0.3, dashM, 0, 0.99, 0.74); dash.rotation.x = 0.15; g.add(dash); // dashboard
     g.add(box(1.42, 0.05, 0.1, dashM, 0, 1.13, 0.8, false));                   // dash top / windscreen header rail
     var cluster = makeCluster();
-    var clusterMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.18), new THREE.MeshBasicMaterial({ map: cluster.tex }));
+    var clusterMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.20), new THREE.MeshBasicMaterial({ map: cluster.tex }));
     clusterMesh.position.set(0.42, 1.04, 0.585); clusterMesh.rotation.y = Math.PI; clusterMesh.rotation.x = 0.12; g.add(clusterMesh); // digital cluster
-    var nav = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.24), navMat());
+    var nav = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.26), navMat());
     nav.position.set(-0.08, 1.03, 0.585); nav.rotation.y = Math.PI; nav.rotation.x = 0.12; g.add(nav); // centre nav screen
     var rm = revMats();
     for (var ri = 0; ri < 8; ri++) g.add(box(0.045, 0.018, 0.015, rm[ri], 0.42 + (ri - 3.5) * 0.056, 1.13, 0.62, false)); // shift-light strip
@@ -4716,20 +4716,23 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     var gearLever = new THREE.Group(); gearLever.position.set(0, 0.93, 0); g.add(gearLever);   // gear lever + knob, one group so it can rock as the gears change
     var gear = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.13, 8), chromeD);
     gear.position.set(0, 0.06, -0.02); gear.rotation.x = 0.25; gearLever.add(gear);   // gear lever
-    gearLever.add(box(0.055, 0.045, 0.1, carbon, 0, 0.13, -0.035, false));            // gear knob
-    gearLever.add(box(0.03, 0.02, 0.03, mat(0xff2a1e, 0.4, 0, 0xff2a1e, 0.9), 0, 0.155, -0.04, false));   // glowing cap on the gear knob — makes the gear easy to spot in the Inside view
+    gearLever.add(box(0.07, 0.06, 0.12, carbon, 0, 0.13, -0.035, false));            // gear knob — bigger, so it reads from the driver's seat
+    gearLever.add(box(0.016, 0.032, 0.05, mat(0xff2a1e, 0.4, 0, 0xff2a1e, 1.6), -0.043, 0.13, -0.035, false));   // glowing red cap on the LEFT face of the knob — the driver's right hand grips the top and hid the old top cap, the camera sits on the left so this face is the one it sees
+    var gateRing = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.009, 8, 24).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x0b2b33, emissive: 0x19d3e6, emissiveIntensity: 1.8 }));
+    gateRing.position.set(0, 0.945, 0); g.add(gateRing);   // glowing cyan gate ring around the gear lever base — marks the gear on the console
     [0.3, 0.44, 0.57].forEach(function (px) { var pd = box(0.085, 0.13, 0.02, chromeD, px, 0.88, 0.62, false); pd.rotation.x = 0.5; g.add(pd); }); // pedals
     // steering wheel with spoke buttons — it turns with the steering
     var steerWheel = new THREE.Group();
-    steerWheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.028, 10, 24), dashM));
+    steerWheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.032, 10, 28), chromeD));   // rim — chrome now, not near-black dashM: the black rim vanished against the black dash
+    steerWheel.add(box(0.03, 0.05, 0.02, new THREE.MeshStandardMaterial({ color: 0x3a2a00, emissive: 0xffcf4d, emissiveIntensity: 2.0 }), 0, 0.19, 0.01, false));   // yellow 12-o'clock marker on the rim — the wheel reads at a glance and shows it turning
     steerWheel.add(box(0.3, 0.045, 0.03, dashM, 0, 0, 0, false));
     steerWheel.add(box(0.045, 0.3, 0.03, dashM, 0, 0, 0, false));
     var hub = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.05, 10).rotateX(Math.PI / 2), carbon);
     steerWheel.add(hub);
     steerWheel.add(box(0.07, 0.028, 0.014, carbon, -0.1, 0, 0.022, false));    // wheel buttons L
     steerWheel.add(box(0.07, 0.028, 0.014, carbon, 0.1, 0, 0.022, false));     // wheel buttons R
-    var swDot = new THREE.MeshStandardMaterial({ color: 0x0b2b33, emissive: 0x19d3e6, emissiveIntensity: 1.4 });
-    steerWheel.add(box(0.02, 0.012, 0.014, swDot, 0, 0.1, 0.022, false));      // wheel centre light
+    var swDot = new THREE.MeshStandardMaterial({ color: 0x0b2b33, emissive: 0x19d3e6, emissiveIntensity: 2.2 });
+    steerWheel.add(box(0.032, 0.02, 0.014, swDot, 0, 0.1, 0.022, false));      // wheel centre light — bigger and brighter
     steerWheel.position.set(0.42, 0.97, 0.47);
     steerWheel.rotation.x = -0.35;
     g.add(steerWheel);
@@ -4800,6 +4803,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     driver.add(drvLimb(0.56, 1.03, -0.14, 0.03, 1.1, -0.03, 0.042, drvSkin));       // right forearm, down to the gear knob
     var drvHandR = new THREE.Mesh(new THREE.SphereGeometry(0.05, 9, 8), drvSkin);
     drvHandR.position.set(0.02, 1.1, -0.03); driver.add(drvHandR);                 // right hand holding the gear knob
+    var cabinLight = new THREE.PointLight(0xffd9a0, 0, 2.0, 1.5); cabinLight.position.set(0, 1.35, 0.1); g.add(cabinLight);   // warm cabin light, off except in the Inside view — so the wheel, gear and dash read at night too
     // door cards with armrests, rear-view mirror with a real glass face, visors
     [-1, 1].forEach(function (sd) {
       g.add(box(0.3, 0.02, 0.16, dashM, sd * 0.38, 1.155, 0.72, false));       // sun visor
@@ -4874,7 +4878,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       beam.position.set(0, 0.65, L / 2);
       var bt = new THREE.Object3D(); bt.position.set(0, 0, L / 2 + 14); g.add(bt); beam.target = bt; g.add(beam);
     }
-    g.userData = { wheels: wheels, wing: wingG, beam: beam, hl: led, tl: tlS, steerWheel: steerWheel, kind: "car", radius: 1.7, len: L, indL: indMatL, indR: indMatR, exh: exhMat, poolMat: poolMat, cluster: cluster, driver: driver, drvFore: drvFore, drvHand: drvHand, gearLever: gearLever, canopyGlass: canopyMesh, canopyRoof: roofMesh };
+    g.userData = { wheels: wheels, wing: wingG, beam: beam, hl: led, tl: tlS, steerWheel: steerWheel, kind: "car", radius: 1.7, len: L, indL: indMatL, indR: indMatR, exh: exhMat, poolMat: poolMat, cluster: cluster, driver: driver, drvFore: drvFore, drvHand: drvHand, gearLever: gearLever, cabinLight: cabinLight, canopyGlass: canopyMesh, canopyRoof: roofMesh };
     return g;
   }
 
@@ -6823,6 +6827,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     var udd = v.mesh.userData;
     if (udd.driver) {
       udd.driver.visible = !!(isPlayer && drivingCarView() && carView === 1);
+      if (udd.cabinLight) udd.cabinLight.intensity = udd.driver.visible ? 1.0 : 0;   // cabin light on only with the driver, in the Inside view
       if (udd.drvFore && udd.steerWheel) {
         var swp = udd.steerWheel.position;
         var grip = new THREE.Vector3(-0.16, 0.02, 0).applyEuler(udd.steerWheel.rotation);
@@ -7203,19 +7208,31 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     var rx = Math.cos(heading), rz = -Math.sin(heading);  // right-hand side
     var tx, ty, tz, lx, ly, lz, snap = false;
     var isTopView = carMode ? (view === 6) : (view === 2);
-    if (carMode && view === 1) {   // INSIDE CAR — over the driver's shoulder
+    if (carMode && view === 1) {   // INSIDE CAR — from the rear-left, high, looking at the dash
       snap = true;
-      // The camera used to sit AT the driver's eyes (in front of his
-      // chest), so the man himself and the gear lever were behind the
-      // lens and never seen on the live sites. Now it sits behind and
-      // just above him, looking forward over his shoulder: red shirt,
-      // hands on the wheel and gear knob, gear lever and the road
-      // ahead are all in frame. Mouse-look still turns the view.
+      // DIAGNOSED 2026-12-01 from the live file (cabin: y = 0.12 + 0.85*localY,
+      // z = localZ - 0.18): the old camera sat at (rx +0.5, y 1.45, -fx 1.35) —
+      // dead behind the driver (x +0.42, only 0.08 to the side). Measured rays
+      // from that camera to the wheel centre, the cluster and the nav screen
+      // ALL crossed his torso box (x 0.22-0.62, y 0.88-1.27, z -0.72--0.48):
+      // wheel ray at (0.46, 1.22), cluster ray at (0.47, 1.26), nav ray at
+      // (0.25, 1.26) — so wheel, cluster and nav were 100% hidden behind him,
+      // which is exactly what the live check saw. The gear knob was clear of
+      // the torso but tiny, black, and covered by his right hand on top of it.
+      // FIX: camera now sits left, back and high (rx -0.35, y 1.55, -fx 1.50)
+      // and looks 15 deg right of straight ahead, at the dash. Measured from
+      // there (62 deg FOV): driver head/torso ~+25 deg right of centre
+      // (visible, not blocking), wheel centre ~+8 deg, cluster ~+7 deg, nav
+      // ~-7 deg, gear knob dead centre, road horizon ~-14 deg — all in frame,
+      // none of the rays to wheel/cluster/nav/gear cross the torso box, and
+      // the sight lines clear the seat backs (y 1.29+ at z -0.72, seat top
+      // 1.16). Mouse-look still turns the view (look point follows camYaw).
       if (snapNow) { camYaw = heading + Math.PI; pendLookYaw = 0; camPitch = 0.32; pendLookPitch = 0; }
       var ifx = -Math.sin(camYaw), ifz = -Math.cos(camYaw);   // view forward from the mouse yaw
-      tx = focus.x + rx * 0.5 - fx * 1.35; ty = focusY + 1.45; tz = focus.z + rz * 0.5 - fz * 1.35;
+      tx = focus.x - rx * 0.35 - fx * 1.50; ty = focusY + 1.55; tz = focus.z - rz * 0.35 - fz * 1.50;
       var iPitch = (0.32 - camPitch) * 3;
-      lx = tx + ifx * 10; ly = ty - 0.55 + iPitch; lz = tz + ifz * 10;
+      var irx = ifz, irz = -ifx;   // view-right vector: the look point sits 15 deg right of straight ahead, on the dash
+      lx = tx + ifx * 10 + irx * 2.7; ly = ty - 0.55 + iPitch; lz = tz + ifz * 10 + irz * 2.7;
     } else if (carMode && view === 2) {   // INSIDE MIRROR view — at the rear-view mirror, looking back
       snap = true;
       // The camera sits in the middle of the cabin, just under the
