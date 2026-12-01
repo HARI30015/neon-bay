@@ -543,7 +543,7 @@
   <div id="car-help" class="plate" aria-label="Car controls">
     <div class="car-help-title" id="car-help-title">DRIVING</div>
     <div class="car-help-row"><span class="control-keys"><b>W</b><b>↑</b></span><span>Accelerate</span></div>
-    <div class="car-help-row"><span class="control-keys"><b>S</b><b>↓</b></span><span>Foot brake · then reverse</span></div>
+    <div class="car-help-row"><span class="control-keys"><b>S</b><b>↓</b></span><span>Foot brake (screech) · then reverse (beeps)</span></div>
     <div class="car-help-row"><span class="control-keys"><b>A</b><b>D</b><b>←</b><b>→</b></span><span>Steer left / right</span></div>
     <div class="car-help-row"><span class="control-keys"><b>Space</b></span><span>Handbrake — locks the rear wheels</span></div>
     <div class="car-help-row"><span class="control-keys"><b>C</b></span><span>Camera view</span></div>
@@ -869,7 +869,7 @@
     <div class="controls-card" aria-label="Game controls">
       <div class="control-row"><span class="control-keys"><b>W</b><b>A</b><b>S</b><b>D</b></span><span>Move · Drive car / ride bike (A = left, D = right)</span></div>
       <div class="control-row"><span class="control-keys"><b>Shift</b></span><span>Run</span></div>
-      <div class="control-row"><span class="control-keys"><b>S</b><b>↓</b></span><span>Foot brake in car / bike — slows smoothly with its own squeal (hold to reverse)</span></div>
+      <div class="control-row"><span class="control-keys"><b>S</b><b>↓</b></span><span>Foot brake in car / bike — slows smoothly with its own screech (hold to reverse — reversing beeps)</span></div>
       <div class="control-row"><span class="control-keys"><b>Space</b></span><span>Jump · Handbrake in car / bike — separate from the foot brake: locks the rear wheels for a hard, sharp stop, with a ratchet click as you pull it</span></div>
       <div class="control-row"><span class="control-keys"><b>E</b></span><span>Enter / exit car or bike · Enter building</span></div>
       <div class="control-row"><span class="control-keys"><b>C</b></span><span>— camera: on foot Front / Top / Person's view · in the car Front / Mirror / Door / Top / Inside — the driver's seat, with the steering wheel, the gear stick and the road ahead</span></div>
@@ -5739,10 +5739,15 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
 
   // ---------- Audio (synthesized, created on first tap) ----------
   var AC = null, engineOsc = null, engineGain = null, skidOsc = null, skidGain = null;
-  // Brake sound: its own chain (squeal tone + friction hiss through
+  // Brake sound: its own chain (screech tone + friction hiss through
   // brakeGain), kept apart from the engine and the wind so braking is
   // clearly audible as braking. brakeSm is the smoothed 0..1 amount.
   var brakeOsc = null, brakeGain = null, brakeFilter = null, brakeSm = 0;
+  // Reverse beeper: its own chain (950 Hz square beep, beep-beep-beep
+  // like a reversing truck), kept apart from the brake screech. revSm
+  // is the smoothed 0..1 amount; the beep on/off pattern is driven
+  // from updateVehicle so it only sounds while actually reversing.
+  var revOsc = null, revGain = null, revSm = 0;
   // Settings (session-only, changed from the gear button top-right)
   var soundOn = true, timeScale = 1, graphicsQ = "balanced";
   // Day / Night mode (Settings, gear button): "day" is the default — bright
@@ -5767,14 +5772,16 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       var bp = AC.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1600;
       skidOsc.connect(bp); bp.connect(skidGain); skidGain.connect(AC.destination);
       skidOsc.start();
-      // brake sound: a high squeal tone (sine through a narrow, high
-      // bandpass — nothing like the engine's low sawtooth growl or the
-      // wind's soft low noise) plus a band of friction hiss, both fed
-      // into brakeGain. updateVehicle rides brakeGain / pitch with how
-      // hard the brakes are on: hard braking at speed screeches loud
-      // and high, gentle braking is a soft, low hiss-squeak.
-      brakeOsc = AC.createOscillator(); brakeOsc.type = "sine"; brakeOsc.frequency.value = 900;
-      brakeFilter = AC.createBiquadFilter(); brakeFilter.type = "bandpass"; brakeFilter.frequency.value = 900; brakeFilter.Q.value = 7;
+      // brake sound — SCREECH (the sound the user kept): a clear
+      // screech tone (sine through a narrow bandpass, centred near
+      // 1600 Hz with a slow wobble, like the brake-screech sample)
+      // plus a band of friction hiss, both fed into brakeGain.
+      // Nothing like the engine's low sawtooth growl, the wind's soft
+      // low noise, or the reverse beeper. updateVehicle rides
+      // brakeGain / pitch with how hard the brakes are on: hard
+      // braking at speed screeches loud, gentle braking is softer.
+      brakeOsc = AC.createOscillator(); brakeOsc.type = "sine"; brakeOsc.frequency.value = 1600;
+      brakeFilter = AC.createBiquadFilter(); brakeFilter.type = "bandpass"; brakeFilter.frequency.value = 1600; brakeFilter.Q.value = 7;
       brakeGain = AC.createGain(); brakeGain.gain.value = 0;
       brakeOsc.connect(brakeFilter); brakeFilter.connect(brakeGain); brakeGain.connect(AC.destination);
       brakeOsc.start();
@@ -5787,6 +5794,14 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       var hg = AC.createGain(); hg.gain.value = 0.4;
       brakeNoise.connect(hbp); hbp.connect(hg); hg.connect(brakeGain);
       brakeNoise.start();
+      // reverse beeper: 950 Hz square tone, gain driven from
+      // updateVehicle in a beep-beep-beep pattern (0.35 s on,
+      // 0.35 s off) — only while the car is actually moving
+      // backwards. Silent the rest of the time.
+      revOsc = AC.createOscillator(); revOsc.type = "square"; revOsc.frequency.value = 950;
+      revGain = AC.createGain(); revGain.gain.value = 0;
+      revOsc.connect(revGain); revGain.connect(AC.destination);
+      revOsc.start();
       // wind: a looped bed of soft filtered noise, generated here (no
       // audio files). updateWindAndLeaves rides its gain and filter
       // with the wind strength — near-silent in a breeze, a clear
@@ -6414,6 +6429,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       if (engineGain) engineGain.gain.value = 0;
       if (skidGain) skidGain.gain.value = 0;
       if (brakeGain) brakeGain.gain.value = 0; brakeSm = 0;
+      if (revGain) revGain.gain.value = 0; revSm = 0;
       if (v.mesh.userData.driver) v.mesh.userData.driver.visible = false;
       sndClick();
     } else {
@@ -6846,11 +6862,22 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       brakeSm += ((soundOn ? brakeAmt : 0) - brakeSm) * Math.min(1, dt * 9);
       if (brakeSm < 0.003) brakeSm = brakeAmt > 0 ? brakeSm : 0;
       if (brakeGain) {
-        brakeGain.gain.value = brakeSm * 0.085;
-        var bfq = 720 + brakeSm * 980 + Math.random() * 70;
+        brakeGain.gain.value = brakeSm * 0.08;
+        // screech: ~1600 Hz centre, wobbling +/-120 Hz about 9 times
+        // a second, rising a little with how hard the brakes are on.
+        var bfq = 1450 + brakeSm * 300 + Math.sin(performance.now() / 1000 * 2 * Math.PI * 9) * 120;
         brakeOsc.frequency.value = bfq;
         brakeFilter.frequency.value = bfq;
       }
+      // REVERSE BEEPER: only while the car is actually moving
+      // backwards (speed < -0.5). Beep-beep-beep: 0.35 s on, 0.35 s
+      // off. It takes over from the brake screech while reversing —
+      // the screech above only sounds while braking forward, so the
+      // two never play at once. Stops the moment reversing stops.
+      var reversingNow = v.speed < -0.5;
+      var beepOn = reversingNow && ((performance.now() / 1000) % 0.7) < 0.35;
+      revSm += (((soundOn && beepOn) ? 1 : 0) - revSm) * Math.min(1, dt * 18);
+      if (revGain) revGain.gain.value = revSm * 0.05;
       // HANDBRAKE sound — its own, different from the foot brake: a
       // ratchet click-clack as the lever is pulled up, one click as it
       // is let off. While it stays pulled at speed, the locked rear
@@ -8596,7 +8623,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       var kind = b.getAttribute("data-set"), val = b.getAttribute("data-val");
       if (kind === "sound") {
         soundOn = val === "on";
-        if (!soundOn && AC) { if (engineGain) engineGain.gain.value = 0; if (skidGain) skidGain.gain.value = 0; if (brakeGain) brakeGain.gain.value = 0; brakeSm = 0; }
+        if (!soundOn && AC) { if (engineGain) engineGain.gain.value = 0; if (skidGain) skidGain.gain.value = 0; if (brakeGain) brakeGain.gain.value = 0; brakeSm = 0; if (revGain) revGain.gain.value = 0; revSm = 0; }
         toast(soundOn ? "SOUND ON" : "SOUND OFF", "Engine and game sounds");
       } else if (kind === "camera") {
         setCamView(parseInt(val, 10));
