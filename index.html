@@ -870,7 +870,7 @@
       <div class="control-row"><span class="control-keys"><b>W</b><b>A</b><b>S</b><b>D</b></span><span>Move · Drive car / ride bike (A = left, D = right)</span></div>
       <div class="control-row"><span class="control-keys"><b>Shift</b></span><span>Run</span></div>
       <div class="control-row"><span class="control-keys"><b>S</b><b>↓</b></span><span>Foot brake in car / bike — slows smoothly with its own screech (hold to reverse — reversing beeps)</span></div>
-      <div class="control-row"><span class="control-keys"><b>Space</b></span><span>Jump · Handbrake in car / bike — separate from the foot brake: locks the rear wheels for a hard, sharp stop, silent, with a ratchet click as you pull it</span></div>
+      <div class="control-row"><span class="control-keys"><b>Space</b></span><span>Jump · Handbrake in car / bike — separate from the foot brake: locks the rear wheels for a hard, sharp stop, silent</span></div>
       <div class="control-row"><span class="control-keys"><b>E</b></span><span>Enter / exit car or bike · Enter building</span></div>
       <div class="control-row"><span class="control-keys"><b>C</b></span><span>— camera: on foot Front / Top / Person's view · in the car Front / Mirror / Door / Top / Inside — the driver's seat, with the steering wheel, the gear stick, the dashboard and controls, and the road ahead</span></div>
       <div class="control-row"><span class="control-keys"><b>Mouse</b></span><span>— move to look around (no click)</span></div>
@@ -6879,7 +6879,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       // ~1300 Hz) was the "same sound" the handbrake played at
       // speed. It is silenced for good, and the reverse beeper below
       // no longer sounds for the handbrake either — Space makes no
-      // sustained sound at all, only the ratchet clicks below.
+      // sound at all now, not even a click (ratchet clicks removed).
       if (skidGain) skidGain.gain.value = 0;
       // FOOT BRAKE sound: on whenever the foot brake is actually
       // slowing the car (throttle back while rolling forward).
@@ -6920,14 +6920,13 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       var beepOn = reversingNow && ((performance.now() / 1000) % 0.7) < 0.35;
       revSm += (((soundOn && beepOn) ? 1 : 0) - revSm) * Math.min(1, dt * 18);
       if (revGain) revGain.gain.value = revSm * 0.05;
-      // HANDBRAKE lever clicks — the short ratchet click-clack as
-      // the lever is pulled up, one click as it is let off. There is
-      // no sustained sound while it stays pulled: the handbrake is
-      // silent (the old skid screech is silenced and the reverse
-      // beeper no longer sounds for Space).
-      if (handbrake && !v.hbPrev) { for (var rk = 0; rk < 5; rk++) beep(1400 + rk * 130, 0.03, "square", 0.05, rk * 0.045); }
-      if (!handbrake && v.hbPrev) beep(880, 0.05, "square", 0.05);
-      v.hbPrev = !!handbrake;
+      // HANDBRAKE is fully silent now: the old ratchet click-clack
+      // on pull (5 square beeps, 1400-1920 Hz) and the click on
+      // release (880 Hz) were the "something sound" heard on Space,
+      // so they are removed. Space in a car plays no sound at all —
+      // no beeper, no screech, no click. (On foot Space is the jump,
+      // which never had a sound.) The beep() helper itself stays for
+      // other sounds (reversing beeper, UI clicks, cash, win/fail).
     }
     if (isPlayer) speedEl.textContent = Math.round(Math.abs(v.speed) * 3.6);
   }
