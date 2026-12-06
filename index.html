@@ -717,8 +717,9 @@
       <span><i style="background:#fff; box-shadow:0 0 0 2px #7a2e2e;"></i>Train station</span>
       <span><i style="background:#7fd4ff;"></i>Airport</span>
       <span><i class="sq" style="background:#7e94c4;"></i>Colony</span>
+      <span><i class="sq" style="background:#c9a86a;"></i>New land</span>
     </div>
-    <div id="minimap-hint">WHOLE WORLD — 20 COLONIES · RAILWAY · 2 AIRPORTS · TAP TO ENLARGE · M</div>
+    <div id="minimap-hint">WHOLE WORLD — 20 COLONIES · 4 NEW LANDS · RAILWAY · 2 AIRPORTS · TAP TO ENLARGE · M</div>
   </div>
 </div>
 
@@ -740,8 +741,9 @@
       <span><i style="background:#fff; box-shadow:0 0 0 2px #7a2e2e;"></i>Train station</span>
       <span><i style="background:#7fd4ff;"></i>Airport</span>
       <span><i class="sq" style="background:#7e94c4;"></i>Colony</span>
+      <span><i class="sq" style="background:#c9a86a;"></i>New land</span>
     </div>
-    <p style="font-size:12.5px;">North is up: the World Landmarks Park is at the top, the beach and ocean at the bottom. The dashed white line is the railway loop with its seven stations; the wide grey roads are the highways, and all twenty colonies and both airports are named. Your white arrow turns as you move — on the bike it follows the bike.</p>
+    <p style="font-size:12.5px;">North is up: the World Landmarks Park is at the top, the beach and ocean at the bottom. The dashed white line is the railway loop with its seven stations; the wide grey roads are the highways, and all twenty colonies, both airports and the four new lands are named. Your white arrow turns as you move — on the bike it follows the bike.</p>
     <div class="gh-row" style="justify-content:flex-start;">
       <button class="gh-btn primary" id="close-map" type="button">Close — back to game</button>
     </div>
@@ -1035,7 +1037,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
 
   var scene = new THREE.Scene();
   scene.background = new THREE.Color(0x87b5d9);
-  scene.fog = new THREE.Fog(0xbcd3e6, 150, 1250);
+  scene.fog = new THREE.Fog(0xbcd3e6, 150, 1500);
 
   // Gradient sky dome — replaces a flat background colour with a real
   // horizon glow that shifts through day, dusk and neon night.
@@ -1480,7 +1482,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     return new THREE.CanvasTexture(c);
   }
   var sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: discTexture(), color: 0xffc37a, transparent: true, depthWrite: false }));
-  sunSprite.scale.set(90, 90, 1);
+  sunSprite.scale.set(120, 120, 1);
   scene.add(sunSprite);
 
   // Stars
@@ -4138,9 +4140,9 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   var cloudGroup = new THREE.Group(); scene.add(cloudGroup);
   (function clouds() {
     var tex = discTexture();
-    for (var i = 0; i < 10; i++) {
+    for (var i = 0; i < 16; i++) {
       var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xffffff, transparent: true, opacity: 0.16, depthWrite: false }));
-      sp.position.set(rand(-420, 420), rand(70, 130), rand(-380, 180));
+      sp.position.set(rand(-700, 700), rand(70, 140), rand(-700, 400));
       sp.scale.set(rand(90, 170), rand(22, 38), 1);
       cloudGroup.add(sp);
     }
@@ -4297,8 +4299,8 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
         }
       }
     }
-    pos.x = clamp(pos.x, -460, 460);
-    pos.z = clamp(pos.z, -460, 96);
+    pos.x = clamp(pos.x, -900, 900);
+    pos.z = clamp(pos.z, -900, 460);
   }
   function hitsCollider(x, z, r) {
     var p = { x: x, z: z };
@@ -6763,7 +6765,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       windowMats.forEach(function (wm) { wm.emissiveIntensity = winEm; });
     }
     lampGlowMat.opacity = (1 - dayF) * 0.8;
-    cloudGroup.children.forEach(function (sp) { sp.material.opacity = 0.04 + dayF * 0.15; });
+    cloudGroup.children.forEach(function (sp) { sp.material.opacity = 0.06 + dayF * 0.22; sp.position.x += dt * 1.5; if (sp.position.x > 720) sp.position.x = -720; });
     dustMat.opacity = 0.05 + (1 - dayF) * 0.12;
     if (typeof foamMat !== "undefined") foamMat.opacity = 0.35 + Math.sin(performance.now() / 900) * 0.13;
     hemi.intensity = (0.55 + dayF * 0.5) * (ultra.on ? 0.6 : 1);
@@ -8340,6 +8342,135 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     scene.add(lightIM);
   })();
 
+  // ---------- Four different lands (high-graphics world expansion) ----------
+  // Desert west, snow north, forest east, tropical island south in the sea.
+  // Each land has its own ground, vegetation, buildings and name board, and
+  // its own road in from the city. Nothing in the old city moves.
+  var LANDS = [
+    { name: "Mirage Desert", short: "Desert", x: -700, z: 0, w: 280, d: 280, map: "rgba(222,184,120,.55)" },
+    { name: "Snowpeak Mountains", short: "Snowpeak", x: 0, z: -720, w: 440, d: 280, map: "rgba(235,242,248,.75)" },
+    { name: "Emerald Forest", short: "Forest", x: 700, z: 0, w: 280, d: 280, map: "rgba(38,90,48,.55)" },
+    { name: "Palm Lagoon Island", short: "Lagoon", x: 320, z: 320, w: 190, d: 200, map: "rgba(232,212,154,.8)" }
+  ];
+  function landGround(x, z, w, d, base, fleck) {
+    var tex = groundTexture(base, fleck, false); tex.repeat.set(Math.max(2, w / 45), Math.max(2, d / 45));
+    var g = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.5, roughness: 1, metalness: 0 }));
+    g.rotation.x = -Math.PI / 2; g.position.set(x, 0.03, z); g.receiveShadow = true; scene.add(g); return g;
+  }
+  function landRoad(x1, z1, x2, z2) {
+    var dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+    var tex = groundTexture("#9c7d55", "rgba(60,45,25,0.5)", false); tex.repeat.set(2, Math.max(2, len / 30));
+    var r = new THREE.Mesh(new THREE.BoxGeometry(9, 0.1, len), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0 }));
+    r.position.set((x1 + x2) / 2, 0.05, (z1 + z2) / 2); r.rotation.y = Math.atan2(dx, dz); r.receiveShadow = true; scene.add(r);
+  }
+  (function buildLands() {
+    var dummy = new THREE.Object3D();
+    // ---- Desert (west): sand ground, dunes, cacti, adobe buildings ----
+    landGround(-700, 0, 280, 280, "#d9b380", "rgba(120,90,40,0.5)");
+    landRoad(-480, 0, -560, 0);
+    var duneGeo = new THREE.ConeGeometry(1, 1, 7);
+    var duneMat = mat(0xdbb57e, 1, 0);
+    var duneN = 26, duneIM = new THREE.InstancedMesh(duneGeo, duneMat, duneN);
+    for (var di = 0; di < duneN; di++) {
+      var dx = rand(-830, -570), dz = rand(-130, 130);
+      if (Math.abs(dz) < 12) dz += dz < 0 ? -14 : 14;
+      var dr = rand(16, 40), dh = rand(5, 15);
+      dummy.position.set(dx, dh / 2 - 0.2, dz); dummy.rotation.set(0, rand(0, Math.PI), 0);
+      dummy.scale.set(dr, dh, dr); dummy.updateMatrix(); duneIM.setMatrixAt(di, dummy.matrix);
+      if (dr > 26) addCollider(dx, dz, dr * 0.5, dr * 0.5);
+    }
+    duneIM.receiveShadow = true; scene.add(duneIM);
+    var cacN = 18;
+    var cacIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.45, 0.55, 4.2, 7), mat(0x3f7a3a, 0.9, 0), cacN);
+    var armIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.26, 0.26, 1.7, 6), mat(0x3f7a3a, 0.9, 0), cacN);
+    for (var ci = 0; ci < cacN; ci++) {
+      var cx = rand(-830, -575), cz = rand(-130, 130);
+      if (Math.abs(cz) < 12) cz += cz < 0 ? -14 : 14;
+      var cs = rand(0.8, 1.5);
+      dummy.position.set(cx, 2.1 * cs, cz); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(cs); dummy.updateMatrix(); cacIM.setMatrixAt(ci, dummy.matrix);
+      var aside = Math.random() < 0.5 ? 1 : -1;
+      dummy.position.set(cx + aside * 0.85 * cs, 2.4 * cs, cz); dummy.rotation.set(0, 0, Math.PI / 2); dummy.scale.setScalar(cs); dummy.updateMatrix(); armIM.setMatrixAt(ci, dummy.matrix);
+      addCollider(cx, cz, 0.6, 0.6);
+    }
+    scene.add(cacIM, armIM);
+    xBuildSolid(-760, -70, 22, 7, 16, 0xc9a06a, 0);
+    xBuildSolid(-680, -90, 18, 9, 14, 0xb98d54, Math.PI / 6);
+    xBuildSolid(-640, 80, 20, 6, 18, 0xd9b380, 0);
+    xBuildSolid(-740, 90, 16, 8, 14, 0xc9a06a, -Math.PI / 8);
+    xBuildSolid(-600, -40, 18, 7, 16, 0xb98d54, Math.PI / 4);
+    xBuildSolid(-700, 110, 20, 5, 14, 0xd9b380, 0);
+    xSign("MIRAGE DESERT", -572, 0, Math.PI / 2, 16, "#7a5a22", "#fff2cf");
+    // ---- Snow (north): white ground, rocky peaks, snow pines, frozen lake ----
+    landGround(0, -720, 440, 280, "#e9f1f6", "rgba(180,200,220,0.5)");
+    landRoad(0, -500, 0, -580);
+    var peakMat = mat(0xdfe8ee, 1, 0);
+    var peaks = [[-180, -820, 52, 68], [-90, -845, 44, 58], [0, -835, 58, 76], [95, -850, 46, 62], [180, -820, 50, 66], [-150, -640, 34, 42], [150, -650, 36, 46]];
+    peaks.forEach(function (pk) {
+      var pm = new THREE.Mesh(new THREE.ConeGeometry(pk[2], pk[3], 9), peakMat);
+      pm.position.set(pk[0], pk[3] / 2 - 0.5, pk[1]); pm.castShadow = true; pm.receiveShadow = true; scene.add(pm);
+      addCollider(pk[0], pk[1], pk[2] * 0.6, pk[2] * 0.6);
+    });
+    var pineN = 46;
+    var pineTrunkIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25, 0.42, 2.2, 6), mat(0x4a3220, 1, 0), pineN);
+    var pineLowIM = new THREE.InstancedMesh(new THREE.ConeGeometry(1.7, 3.4, 7), mat(0x2c5238, 0.95, 0), pineN);
+    var pineTopIM = new THREE.InstancedMesh(new THREE.ConeGeometry(1.15, 2.4, 7), mat(0xeef4f8, 0.9, 0), pineN);
+    for (var pi = 0; pi < pineN; pi++) {
+      var px = rand(-205, 205), pz = rand(-850, -600);
+      if (Math.abs(px) < 12) px += px < 0 ? -14 : 14;
+      var ps = rand(0.9, 1.7);
+      dummy.rotation.set(0, rand(0, Math.PI * 2), 0); dummy.scale.setScalar(ps);
+      dummy.position.set(px, 1.1 * ps, pz); dummy.updateMatrix(); pineTrunkIM.setMatrixAt(pi, dummy.matrix);
+      dummy.position.set(px, 3.9 * ps, pz); dummy.updateMatrix(); pineLowIM.setMatrixAt(pi, dummy.matrix);
+      dummy.position.set(px, 5.4 * ps, pz); dummy.updateMatrix(); pineTopIM.setMatrixAt(pi, dummy.matrix);
+      addCollider(px, pz, 0.5, 0.5);
+    }
+    pineTrunkIM.castShadow = true; pineLowIM.castShadow = true;
+    scene.add(pineTrunkIM, pineLowIM, pineTopIM);
+    var lake = new THREE.Mesh(new THREE.CircleGeometry(42, 24), new THREE.MeshStandardMaterial({ color: 0x9fd4e8, roughness: 0.15, metalness: 0.1 }));
+    lake.rotation.x = -Math.PI / 2; lake.position.set(120, 0.05, -680); lake.receiveShadow = true; scene.add(lake);
+    xSign("SNOWPEAK MOUNTAINS", 0, -580, 0, 20, "#274b63", "#ffffff");
+    // ---- Forest (east): dark forest floor, dense leafy trees ----
+    landGround(700, 0, 280, 280, "#2e4d2a", "rgba(20,40,15,0.5)");
+    landRoad(480, 0, 560, 0);
+    for (var fi = 0; fi < 130; fi++) {
+      var fx = rand(575, 825), fz = rand(-130, 130);
+      if (Math.abs(fz) < 10) fz += fz < 0 ? -12 : 12;
+      xTree(fx, fz, rand(1.0, 1.6));
+    }
+    xTree(640, -60, 2.1); xTree(760, 70, 2.0); xTree(700, -100, 2.2); xTree(800, -40, 1.9);
+    xSign("EMERALD FOREST", 568, 0, Math.PI / 2, 16, "#17301f", "#ffffff");
+    // ---- Tropical island (south, in the sea): sand, lagoon pool, palms, huts ----
+    var islTex = groundTexture("#e8d49a", "rgba(150,110,50,0.5)", false); islTex.repeat.set(6, 6);
+    var isl = new THREE.Mesh(new THREE.CircleGeometry(95, 28), new THREE.MeshStandardMaterial({ map: islTex, bumpMap: islTex, bumpScale: 0.4, roughness: 1, metalness: 0 }));
+    isl.rotation.x = -Math.PI / 2; isl.position.set(320, 0.5, 320); isl.receiveShadow = true; scene.add(isl);
+    var cause = new THREE.Mesh(new THREE.BoxGeometry(64, 0.65, 124), new THREE.MeshStandardMaterial({ map: islTex, roughness: 1, metalness: 0 }));
+    cause.position.set(320, 0.28, 169); cause.receiveShadow = true; scene.add(cause);
+    var lagoon = new THREE.Mesh(new THREE.CircleGeometry(52, 26), new THREE.MeshStandardMaterial({ color: 0x2fd4c0, roughness: 0.12, metalness: 0.05, transparent: true, opacity: 0.92 }));
+    lagoon.rotation.x = -Math.PI / 2; lagoon.position.set(320, 0.58, 320); lagoon.receiveShadow = true; scene.add(lagoon);
+    var palmN = 14;
+    var palmTrunkIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.38, 6.5, 7), mat(0x8a6a44, 1, 0), palmN);
+    var frondGeo = new THREE.BoxGeometry(3.6, 0.09, 0.9);
+    frondGeo.translate(1.8, 0, 0); frondGeo.rotateZ(-0.3);
+    var frondIM = new THREE.InstancedMesh(frondGeo, mat(0x3e8f3a, 0.85, 0), palmN * 7);
+    for (var pli = 0; pli < palmN; pli++) {
+      var ang = (pli / palmN) * Math.PI * 2 + rand(-0.3, 0.3);
+      var pr = rand(58, 88), pxx = 320 + Math.cos(ang) * pr, pzz = 320 + Math.sin(ang) * pr;
+      var psc = rand(0.9, 1.3);
+      dummy.position.set(pxx, 0.5 + 3.25 * psc, pzz); dummy.rotation.set(0, rand(0, Math.PI * 2), 0); dummy.scale.setScalar(psc); dummy.updateMatrix(); palmTrunkIM.setMatrixAt(pli, dummy.matrix);
+      for (var fr = 0; fr < 7; fr++) {
+        var fa = (fr / 7) * Math.PI * 2 + rand(-0.2, 0.2);
+        dummy.position.set(pxx, 0.5 + 6.5 * psc, pzz); dummy.rotation.set(0, fa, 0); dummy.scale.setScalar(psc); dummy.updateMatrix(); frondIM.setMatrixAt(pli * 7 + fr, dummy.matrix);
+      }
+      addCollider(pxx, pzz, 0.5, 0.5);
+      leafSources.push({ x: pxx, z: pzz, y: 6.9 * psc, r: 2.9 * psc });
+    }
+    palmTrunkIM.castShadow = true; scene.add(palmTrunkIM, frondIM);
+    xBuildSolid(280, 280, 10, 4, 8, 0xc9a06a, Math.PI / 5);
+    xBuildSolid(360, 360, 10, 4, 8, 0xb98d54, -Math.PI / 6);
+    xBuildSolid(300, 370, 9, 4, 7, 0xd9b380, Math.PI / 3);
+    xSign("PALM LAGOON ISLAND", 320, 228, 0, 20, "#0e5f6b", "#ffffff");
+  })();
+
   // colony shrubs + trees — instanced, two draw calls for all of them
   (function colonyGreenery() {
     var dummy = new THREE.Object3D();
@@ -8508,6 +8639,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     if (p.z >= 75.5) return "Ocean Drive Promenade";
     for (var za = 0; za < AIRPORTS.length; za++) { if (Math.hypot(p.x - AIRPORTS[za].x, p.z - AIRPORTS[za].z) < AIRPORTS[za].r) return AIRPORTS[za].name; }
     for (var zt = 0; zt < STATIONS.length; zt++) { if (Math.hypot(p.x - STATIONS[zt].x, p.z - STATIONS[zt].z) < 17) return STATIONS[zt].name; }
+    for (var zl = 0; zl < LANDS.length; zl++) { var LD = LANDS[zl]; if (Math.abs(p.x - LD.x) < LD.w / 2 && Math.abs(p.z - LD.z) < LD.d / 2) return LD.name; }
     if (p.z <= -148) return "World Landmarks Park";
     if (Math.hypot(p.x - HARBOUR.x, p.z - HARBOUR.z) < 26) return "Harbour Warehouses";
     if (Math.hypot(p.x - CLUB.x, p.z - CLUB.z) < 20) return "Club Neon · Ocean Drive";
@@ -8526,7 +8658,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     return ns + ew + " Neon Bay";
   }
 
-  var MAP_EXT = { x0: -480, x1: 480, z0: -500, z1: 160 };
+  var MAP_EXT = { x0: -900, x1: 900, z0: -900, z1: 460 };
   var mapPing = { x: 0, z: 0, t: 0 };
   function drawMap(cv, big) {
     var ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
@@ -8591,6 +8723,17 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       ctx.fillRect(X(a.x - 95), Y(a.z - 34), 190 * sx, 78 * sz);
       ctx.fillStyle = "#20242e";
       ctx.fillRect(X(a.rx - a.rl / 2), Y(a.rz - 9), a.rl * sx, 18 * sz);
+    });
+    // four new lands
+    LANDS.forEach(function (L) {
+      ctx.fillStyle = L.map;
+      ctx.fillRect(X(L.x - L.w / 2), Y(L.z - L.d / 2), L.w * sx, L.d * sz);
+    });
+    LANDS.forEach(function (L) {
+      ctx.font = "700 " + (bigCv ? 13 : 9) + "px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "rgba(255,255,255,.95)";
+      ctx.fillText(bigCv ? L.name.toUpperCase() : L.short, X(L.x), Y(L.z));
     });
     // railway line + stations
     ctx.strokeStyle = "#d7dce6"; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]); ctx.beginPath();
