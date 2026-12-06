@@ -2873,6 +2873,11 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   // ---------- Loose leaves on the wind ----------
   var leafIM = null, leafData = [], leafDummy = null;
   var LEAF_N = 200;
+  // Loose leaves live at ONE tree: each leaf remembers its home crown
+  // (hx/hz/hy/hr) and only ever flies within a few metres of it —
+  // never across roads, the beach or open land. A leaf is born resting
+  // on the ground under its home tree (state 1); it only lifts off
+  // when a strong gust crosses that tree (see updateWindAndLeaves).
   function respawnLeaf(L, randomAge) {
     var p = playerPos(), src = null;
     if (leafSources.length) {
@@ -2881,16 +2886,27 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
         var dx = cand.x - p.x, dz = cand.z - p.z;
         if (dx * dx + dz * dz < 12100) { src = cand; break; }
       }
+      if (!src) {
+        // no tree near the player: use the nearest tree of all, so a
+        // leaf is never born in mid-air over open land
+        var bd = 1e12;
+        for (var si = 0; si < leafSources.length; si++) {
+          var c2 = leafSources[si], ddx = c2.x - p.x, ddz = c2.z - p.z, dd = ddx * ddx + ddz * ddz;
+          if (dd < bd) { bd = dd; src = c2; }
+        }
+      }
     }
     if (src) {
       var a = rand(0, Math.PI * 2), rr = Math.sqrt(Math.random()) * src.r;
+      L.hx = src.x; L.hz = src.z; L.hy = src.y; L.hr = src.r;
+      L.gph = (src.x * 0.61 + src.z * 0.83) % 6.2832;
       L.x = src.x + Math.cos(a) * rr; L.z = src.z + Math.sin(a) * rr;
-      L.y = src.y + rand(-0.4, 0.7);
+      L.y = 0.1;
     } else {
-      L.x = p.x + rand(-32, 32); L.z = p.z + rand(-32, 32); L.y = rand(3.5, 8.5);
+      L.hx = p.x; L.hz = p.z; L.hy = 4; L.hr = 2; L.gph = 0;
+      L.x = p.x; L.z = p.z; L.y = -20;
     }
-    if (randomAge) L.y = Math.max(0.3, L.y - rand(0, 3.5));
-    L.state = 0; L.rest = 0;
+    L.state = 1; L.rest = rand(0.5, 3.0);
   }
   function buildFlyingLeaves() {
     var geo = leafCardBase();
@@ -2912,6 +2928,8 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   }
   // per-frame wind: sway the crowns, fly the loose leaves, and set
   // the wind sound level — near-silent in a breeze, a clear rushing
+  // Loose leaves stay near their own tree and only fly when a strong
+  // gust crosses that tree; in calm air they rest under it.
   // noise while a heavy gust is crossing
   function updateWindAndLeaves(dt, t) {
     var wl = windLevel(t);
@@ -2931,19 +2949,36 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       var L = leafData[j];
       var dxp = L.x - p.x, dzp = L.z - p.z;
       if (dxp * dxp + dzp * dzp > 16900) respawnLeaf(L, false);
+      // gust over THIS leaf's home tree: the global gust, gated by a
+      // slow wave travelling with the wind, so a gust crosses one tree
+      // at a time — calm air (or a gust elsewhere) leaves this tree's
+      // leaves resting on the ground under it
+      var gWave = 0.5 + 0.5 * Math.sin((L.hx * windState.dirX + L.hz * windState.dirZ) * 0.045 - t * 0.35 + L.gph);
+      var gTree = wl.gust * gWave;
       if (L.state === 0) {
         L.ph += dt * (1.6 + wl.s * 2.2);
-        L.x += (windState.dirX * wsp + Math.sin(L.ph * 1.3) * 0.5) * dt;
-        L.z += (windState.dirZ * wsp + Math.cos(L.ph * 1.05) * 0.5) * dt;
-        var lift = wl.gust > 0.2 ? Math.sin(t * 0.8 + L.ph) * wl.gust * 1.1 : 0;
-        L.y += (-L.fall * (0.6 + 0.4 * Math.sin(L.ph * 2.1)) + lift) * dt;
+        // in calm air over this tree the leaf barely drifts and
+        // settles fast instead of blowing away from its tree
+        var calm = gTree < 0.15;
+        var wspL = wsp * (calm ? 0.12 : 0.25 + 0.75 * Math.min(1, gTree));
+        L.x += (windState.dirX * wspL + Math.sin(L.ph * 1.3) * 0.5) * dt;
+        L.z += (windState.dirZ * wspL + Math.cos(L.ph * 1.05) * 0.5) * dt;
+        var lift = gTree > 0.2 ? Math.sin(t * 0.8 + L.ph) * gTree * 2.0 : 0;
+        var sink = calm ? L.fall * 3.0 : L.fall * (0.6 + 0.4 * Math.sin(L.ph * 2.1));
+        L.y += (-sink + lift) * dt;
         if (L.y < 0.1) L.y = 0.1;
+        if (L.y > L.hy + 2.5) L.y = L.hy + 2.5;
+        // never leave the home tree: clamp to a small circle around it
+        var hdx = L.x - L.hx, hdz = L.z - L.hz, hR = L.hr + 2.5, hd = Math.sqrt(hdx * hdx + hdz * hdz);
+        if (hd > hR) { L.x = L.hx + hdx / hd * hR; L.z = L.hz + hdz / hd * hR; }
         L.rx += L.sx * dt * (0.5 + wl.s); L.rz += L.sy * dt * (0.5 + wl.s);
         if (L.y <= 0.11) { L.state = 1; L.rest = rand(0.8, 2.8); }
       } else {
         L.rest -= dt;
-        if (wl.gust > 0.55 && Math.random() < dt * 0.8) { L.state = 0; L.y = 0.35; }
-        else if (L.rest <= 0) respawnLeaf(L, false);
+        // only a gust crossing this leaf's own tree lifts it; when its
+        // rest ends in calm air it waits under the same tree
+        if (gTree > 0.35 && Math.random() < dt * 0.8) { L.state = 0; L.rest = 0; L.x = L.hx + rand(-1, 1) * L.hr * 0.5; L.z = L.hz + rand(-1, 1) * L.hr * 0.5; L.y = L.hy + rand(-1.5, 0.5); }
+        else if (L.rest <= 0) { if (gTree > 0.25) respawnLeaf(L, false); else L.rest = rand(0.5, 1.5); }
       }
       leafDummy.position.set(L.x, L.y, L.z);
       leafDummy.rotation.set(L.rx, L.ry, L.rz);
