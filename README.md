@@ -60,10 +60,10 @@ taskbar, tap again or Esc to come out, and the icon changes.
 - All 35 buildings are enterable, with furnished interiors.
 - World Landmarks Park, north of the city: Eiffel Tower, Big Ben, Statue of
   Liberty, Sydney Opera House, Leaning Tower of Pisa, Colosseum, London Eye.
-- Two bright silver metallic 3D supercars you can drive: one parked beside the
+- Two dark gunmetal grey metallic 3D supercars you can drive: one parked beside the
   hero's start point (nose towards the beach), one on the forecourt of the
   hero's home. Both have a hexagonal grille, a fixed carbon rear wing, slim
-  white LED headlights, silver wheels, and a detailed interior with a live
+  white LED headlights, black wheels, and a detailed interior with a live
   digital dashboard. No "63" badge. The supercar body now uses real model
   geometry (window.CAR_DATA): profile-fitted mirrors and door handles,
   refitted cabin, wheels with brake discs, spokes and calipers, an active
@@ -81,7 +81,7 @@ taskbar, tap again or Esc to come out, and the icon changes.
 - The hero's own separate home, east of the city, marked HOME in gold on the
   map: a modern two-storey white house with a cantilevered warm-lit glass
   upper box, dark grey tower, huge glass doors and red outdoor sofas, with the
-  silver supercar parked outside it — press E to drive it.
+  dark gunmetal grey supercar parked outside it — press E to drive it.
 - Map and profile are separate: a cyan MAP button opens only the total city
   map, an amber PROFILE button opens only the profile panel (with FULL PROFILE
   and BACKPACK). Settings (top-right gear): Sound, Camera, Graphics and City
@@ -115,7 +115,7 @@ taskbar, tap again or Esc to come out, and the icon changes.
   steps one graphics level down by itself, with a small message.
 - Unity zip 2 look: detailed tall towers with recessed dark-blue
   glass, floor slabs, mullions, railed balconies, parapets and roof
-  plant; leafy forked-trunk street trees; a smooth lofted silver
+  plant; leafy forked-trunk street trees; a smooth lofted dark gunmetal grey
   supercar body with carved wheel arches, glass canopy and
   twin-spoke wheels; and more detailed pedestrians.
 - World expansion: 20 colonies named after USA streets, grouped by
@@ -149,6 +149,7 @@ taskbar, tap again or Esc to come out, and the icon changes.
 - Different tree types: tall pines (straight orange-brown trunks, dark bark at the base, visible roots, bare lower branches, tiered dark-green needle clusters), broadleaf oaks (thick trunks, heavy spreading branches, wide bright-green crowns) and dense forest clusters of mixed trees — planted beside the roads and on the Ocean Drive median divider, in the Landmarks Park, at the city edges and in the home garden, alongside the existing palms and street trees.
 - Four different lands + high graphics: the world now stretches beyond the city — Mirage Desert to the west (sand dunes, cacti, adobe buildings), Snowpeak Mountains to the north (white snow, rocky peaks, snow pines, a frozen lake), Emerald Forest to the east (a dense forest of tall leafy trees), and Palm Lagoon Island to the south in the sea (sand island, turquoise lagoon pool, palm grove, beach huts, reached by a sand causeway from the beach). Each land has its own road in, its own name on the map and in the location bar, and the player can walk or drive to all of them. Graphics are higher across the whole world: 16 drifting clouds that brighten in daylight, a bigger sun glow, and fog pushed further out so the far lands read through the haze.
 - Unity racing-car Phase 1 port — arcade-realistic driving feel + 6 car cameras: the supercar now has an engine torque curve (pulls hardest mid-gear, fades at the redline), a 5-speed automatic gearbox with reverse / neutral / drive and a short gear-shift blip, speed-sensitive steering (full lock at parking speeds, much less at top speed), Ackermann front-wheel steering, downforce that plants the car as speed rises, suspension bob and body roll that steadies at speed, and handbrake drifting — hold Space through a corner and the tail steps out while the nose points in, with tyre smoke and skid marks left on the road. Engine pitch follows the gearbox RPM and the wind rises with road speed. The car itself gained the exploded-view detail: a visible chassis frame, the engine block under the rear glass, twin centre exhausts, suspension arms + springs at each wheel, body panel shut lines, and reverse lights that brighten while actually moving backwards. Cameras (C cycles, Settings too): Chase, Close chase, Hood, Cockpit (the f4d31621 driver view, unchanged), Cinematic (automatic side / front / rear / drone cuts while driving), and Free orbit (move the mouse to orbit the parked car, no click). The view widens from 65 to 78 FOV as speed rises, switches blend smoothly instead of snapping, and the camera still never clips through buildings. R resets the car to its parking spot if flipped or stuck; H forces the headlights on (they come on at night by themselves). Phase 1 only — no nitro, no damage, no police/traffic AI, no customization, no new missions.
+- Supercar outlook, like the reference photo (2026-12-07): the two drivable supercars are now dark gunmetal grey metallic with a clearcoat (0x23262b), black multi-spoke wheels, a darker tinted glass canopy, brighter slim white LED headlight strips and bigger black side air intakes — the low, sleek McLaren-style look from the photo. Same body, size, speed and driving feel; traffic cars keep their own colours. You drive it yourself with the keys: W accelerate, S brake/reverse, A/D steer, Space handbrake, E enter/exit, C camera, R reset, H headlights — no auto-drive.
 - Distinct brake sound, separate foot brake and handbrake, and an inside-car view: S is the foot brake with its own squeal that screeches harder at speed, Space is a separate handbrake that locks the rear wheels, fully silent. A new Inside camera view (C cycles to it) looks forward over the driver's shoulder — the man in the red shirt, his hands on the steering wheel and the gear knob, the gear stick and the road ahead are all visible.
 - Complete driver view: in the Inside view the glass canopy and roof hide themselves so nothing stands between you and the cabin — steering wheel with indicator and wiper stalks, gear stick with the glowing knob, live digital dashboard with speed and rev bar, centre nav screen, air vents, climate knobs and red engine-start button on the console, pedals, rear-view mirror and a warm dome light, plus the driver holding the wheel and the gear. The canopy comes back the moment you pick another view or get out.
 - Real tyre-screech brake sound, reverse beeper kept: the foot brake (S) now plays a real tyre-screech recording — "Car - Tyre Screech" by vinish.dev, 1.87 s, louder when braking hard at speed, softer when gentle, looping while the brake is held. Reversing still beeps instead: while the car is actually moving backwards you hear a beep-beep-beep (950 Hz, like a reversing truck), and it stops the moment you stop reversing.
