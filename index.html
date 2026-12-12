@@ -89,6 +89,12 @@
   }
   #speed { font-size: 34px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; }
   #speed-unit { font-size: 10px; letter-spacing: .2em; color: var(--ink-dim); }
+  #gear-line { font-size: 20px; font-weight: 900; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  #gear { color: var(--amber); }
+  #gear-mode { font-size: 10px; letter-spacing: .18em; color: var(--cyan); vertical-align: 3px; }
+  #rpm-line { font-size: 11px; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+  #ind-line { font-size: 15px; line-height: 1.1; color: rgba(255,160,24,.18); }
+  #ind-line .ind-on { color: #ffa018; }
   #prompt {
     position: absolute; left: 50%; bottom: calc(118px + env(safe-area-inset-bottom)); transform: translateX(-50%);
     padding: 8px 16px; font-size: 14px; display: none; white-space: nowrap;
@@ -539,16 +545,19 @@
   <div id="marker-info"></div>
   <div id="inside-label" class="plate"></div>
   <div id="toast"></div>
-  <div id="speedo" class="plate"><div id="speed">0</div><div id="speed-unit">KM/H</div></div>
+  <div id="speedo" class="plate"><div id="ind-line"><span id="ind-left">&#9664;</span> <span id="ind-right">&#9654;</span></div><div id="speed">0</div><div id="speed-unit">KM/H</div><div id="gear-line"><span id="gear">N</span> <span id="gear-mode">AUTO</span></div><div id="rpm-line"><span id="rpm">900</span> RPM</div></div>
   <div id="car-help" class="plate" aria-label="Car controls">
     <div class="car-help-title" id="car-help-title">DRIVING</div>
     <div class="car-help-row"><span class="control-keys"><b>W</b><b>↑</b></span><span>Accelerate</span></div>
     <div class="car-help-row"><span class="control-keys"><b>S</b><b>↓</b></span><span>Foot brake (screech) · then reverse (beeps)</span></div>
     <div class="car-help-row"><span class="control-keys"><b>A</b><b>D</b><b>←</b><b>→</b></span><span>Steer left / right</span></div>
     <div class="car-help-row"><span class="control-keys"><b>Space</b></span><span>Handbrake — locks the rear wheels (silent) · hold in a corner to drift</span></div>
-    <div class="car-help-row"><span class="control-keys"><b>C</b></span><span>Camera: Chase · Close · Hood · Cockpit · Cinematic · Orbit</span></div>
+    <div class="car-help-row"><span class="control-keys"><b>C</b></span><span>Camera: Chase · Close · Hood · Cockpit · Bumper · Cinematic · Orbit</span></div>
     <div class="car-help-row"><span class="control-keys"><b>R</b></span><span>Reset car</span></div>
-    <div class="car-help-row"><span class="control-keys"><b>H</b></span><span>Headlights</span></div>
+    <div class="car-help-row"><span class="control-keys"><b>H</b><b>N</b></span><span>Headlights off / low / high · N = high beam</span></div>
+    <div class="car-help-row"><span class="control-keys"><b>Z</b><b>X</b><b>F</b></span><span>Left / right indicator · F = hazards</span></div>
+    <div class="car-help-row"><span class="control-keys"><b>G</b><b>.</b><b>,</b></span><span>Auto / manual gearbox · . shift up, , shift down (R N D1–D6)</span></div>
+    <div class="car-help-row"><span class="control-keys"><b>Y</b></span><span>Horn</span></div>
     <div class="car-help-row"><span class="control-keys"><b>E</b></span><span id="car-help-exit">Exit the car</span></div>
   </div>
   <div id="prompt" class="plate"></div>
@@ -823,6 +832,7 @@
         <button class="set-opt" type="button" data-set="carcamera" data-val="8">Close chase</button>
         <button class="set-opt" type="button" data-set="carcamera" data-val="4">Hood</button>
         <button class="set-opt" type="button" data-set="carcamera" data-val="1">Cockpit</button>
+        <button class="set-opt" type="button" data-set="carcamera" data-val="11">Bumper</button>
         <button class="set-opt" type="button" data-set="carcamera" data-val="9">Cinematic</button>
         <button class="set-opt" type="button" data-set="carcamera" data-val="10">Orbit</button>
       </div>
@@ -877,9 +887,12 @@
       <div class="control-row"><span class="control-keys"><b>S</b><b>↓</b></span><span>Foot brake in car / bike — slows smoothly with its own screech (hold to reverse — reversing beeps)</span></div>
       <div class="control-row"><span class="control-keys"><b>Space</b></span><span>Jump · Handbrake in car / bike — separate from the foot brake: locks the rear wheels for a hard, sharp stop, silent — hold it through a corner to drift</span></div>
       <div class="control-row"><span class="control-keys"><b>E</b></span><span>Enter / exit car or bike · Enter building</span></div>
-      <div class="control-row"><span class="control-keys"><b>C</b></span><span>— camera: on foot Follow / Front / Top / Side / Person's view · in the car 6 views: Chase, Close chase, Hood, Cockpit (the driver's seat — steering wheel, gear stick, dashboard and controls, road ahead), Cinematic, Free orbit (move the mouse to orbit the parked car)</span></div>
+      <div class="control-row"><span class="control-keys"><b>C</b></span><span>— camera: on foot Follow / Front / Top / Side / Person's view · in the car 7 views: Chase, Close chase, Hood, Cockpit (the driver's seat — steering wheel, gear stick, dashboard and controls, road ahead), Bumper, Cinematic, Free orbit (move the mouse to orbit the parked car)</span></div>
       <div class="control-row"><span class="control-keys"><b>R</b></span><span>Reset the car to its parking spot (if flipped or stuck)</span></div>
-      <div class="control-row"><span class="control-keys"><b>H</b></span><span>Headlights on / auto (on at night by themselves)</span></div>
+      <div class="control-row"><span class="control-keys"><b>H</b><b>N</b></span><span>Headlights: H cycles low / high / off (they start on auto — on at night by themselves) · N = high beam on / off</span></div>
+      <div class="control-row"><span class="control-keys"><b>Z</b><b>X</b><b>F</b></span><span>Indicators in the car: Z = left, X = right (they blink, tick, and cancel themselves after the turn) · F = hazard lights</span></div>
+      <div class="control-row"><span class="control-keys"><b>G</b><b>.</b><b>,</b></span><span>Gearbox in the car: G = automatic / manual · in manual, . shifts up and , shifts down through R, N, D1–D6 (gear, RPM and km/h show on the speedometer; in R, W / S drive backwards)</span></div>
+      <div class="control-row"><span class="control-keys"><b>Y</b></span><span>Horn in the car</span></div>
       <div class="control-row"><span class="control-keys"><b>Mouse</b></span><span>— move to look around (no click)</span></div>
       <div class="control-row"><span class="control-keys"><b>M</b></span><span>Map</span></div>
       <div class="control-row"><span class="control-keys"><b>P</b></span><span>Profile</span></div>
@@ -4851,7 +4864,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     // dark supercar in the reference photo (user: outlook should be like this,
     // 2026-12-07). The colour comes from the buildCar() argument, so the two
     // player cars are gunmetal while traffic keeps its own colours.
-    var paint = new THREE.MeshPhysicalMaterial({ color: color, roughness: 0.3, metalness: 0.85, clearcoat: 1, clearcoatRoughness: 0.12, envMap: ENV, envMapIntensity: 1.1 });
+    var paint = new THREE.MeshPhysicalMaterial({ color: color, roughness: 0.18, metalness: 0.85, clearcoat: 1, clearcoatRoughness: 0.05, envMap: ENV, envMapIntensity: 1.15 });   // premium hypercar paint: deep clearcoat over dark gunmetal 0x23262b
     var paintHi = new THREE.MeshPhysicalMaterial({ color: 0x33373d, roughness: 0.24, metalness: 0.8, clearcoat: 1, clearcoatRoughness: 0.1, envMap: ENV, envMapIntensity: 1.15 });
     var carbon = carbonMat();
     var glassM = new THREE.MeshPhysicalMaterial({ color: 0x04060a, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.38, clearcoat: 1, clearcoatRoughness: 0.08, envMap: ENV, envMapIntensity: 1.35 });
@@ -4877,7 +4890,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     function topPitch(z) { return Math.atan2(-(cprof(z + 0.05, 2) - cprof(z - 0.05, 2)), 0.1); }
     var bodyMesh = new THREE.Mesh(cgeo("body", CAR_DATA.body), paint); bodyMesh.castShadow = true; bodyMesh.receiveShadow = true; g.add(bodyMesh);
     var canopyMesh = new THREE.Mesh(cgeo("glass", CAR_DATA.canopy, CAR_DATA.canopy.glass), glassM); canopyMesh.renderOrder = 2; g.add(canopyMesh);
-    var roofMesh = new THREE.Mesh(cgeo("roof", CAR_DATA.canopy, CAR_DATA.canopy.roof), paintHi); roofMesh.position.y = 0.003; roofMesh.castShadow = true; g.add(roofMesh);
+    var roofMesh = new THREE.Mesh(cgeo("roof", CAR_DATA.canopy, CAR_DATA.canopy.roof), carbon);   // carbon-fibre roof panel, like the reference hypercar roofMesh.position.y = 0.003; roofMesh.castShadow = true; g.add(roofMesh);
     g.add(box(1.8, 0.04, 0.5, carbon, 0, 0.165, L / 2 - 0.13));                 // carbon front splitter
     g.add(box(1.5, 0.16, 0.34, carbon, 0, 0.27, -L / 2 + 0.12));                // carbon rear diffuser
     for (var df = -2; df <= 2; df++) g.add(box(0.03, 0.15, 0.3, carbon, df * 0.3, 0.27, -L / 2 + 0.1, false)); // diffuser fins
@@ -4898,9 +4911,9 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       var mf = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.07), mirrorFace);
       mf.position.set(sd * 0.99, 0.99, 0.478); mf.rotation.y = Math.PI; g.add(mf);              // mirror glass
       var exh = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.2, 10).rotateX(Math.PI / 2), chromeD);
-      exh.position.set(sd * 0.45, 0.38, -L / 2 - 0.0); g.add(exh);                              // exhaust tip
+      exh.position.set(sd * 0.66, 0.32, -L / 2 - 0.0); g.add(exh);                              // quad exhausts: lower tip of the stacked pair at each rear corner
       var exhGlow = new THREE.Mesh(new THREE.CircleGeometry(0.042, 10), exhMat);
-      exhGlow.position.set(sd * 0.45, 0.38, -L / 2 - 0.105); exhGlow.rotation.y = Math.PI; g.add(exhGlow);
+      exhGlow.position.set(sd * 0.66, 0.32, -L / 2 - 0.105); exhGlow.rotation.y = Math.PI; g.add(exhGlow);
     });
     // --- exploded-view detail (Unity Phase 1 port): what the reference
     // shows under the skin — a visible chassis frame, the engine block
@@ -4922,13 +4935,13 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       var tb = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.14, 12).rotateZ(Math.PI / 2), engM);
       tb.position.set(sd * 0.42, 0.68, -1.7); g.add(tb);
     });
-    // twin centre exhausts (the side tips stay too)
+    // quad exhausts: the upper tip of each stacked rear-corner pair
     var twinGlow = new THREE.MeshStandardMaterial({ color: 0x1a0d08, emissive: 0xff5a1a, emissiveIntensity: 0.25 });
     [-1, 1].forEach(function (sd) {
       var tp = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.18, 10).rotateX(Math.PI / 2), chromeD);
-      tp.position.set(sd * 0.13, 0.34, -L / 2 - 0.02); g.add(tp);
+      tp.position.set(sd * 0.66, 0.46, -L / 2 - 0.02); g.add(tp);
       var tg = new THREE.Mesh(new THREE.CircleGeometry(0.038, 10), twinGlow);
-      tg.position.set(sd * 0.13, 0.34, -L / 2 - 0.115); tg.rotation.y = Math.PI; g.add(tg);
+      tg.position.set(sd * 0.66, 0.46, -L / 2 - 0.115); tg.rotation.y = Math.PI; g.add(tg);
     });
     // suspension at each wheel: coil spring + two control arms reaching
     // from the chassis to the wheel (they sit on the body, so they stay
@@ -4956,6 +4969,26 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       wingG.add(box(0.05, 0.3, 0.2, carbon, sd * 0.6, 0.98, 0, false));
       wingG.add(box(0.03, 0.14, 0.46, carbon, sd * 0.9, 1.12, 0, false));
     });
+    // --- premium hypercar details (reference image, 2026-12-12): carbon
+    // side skirts, deep front bumper intakes with canards, bonnet vents,
+    // rear deck vents, wheel-arch lips and a small gold nose badge. All
+    // procedural boxes/tori laid on the lofted CAR_DATA body, inside the
+    // existing footprint so colliders and parking spots are unchanged.
+    var badgeM = new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: 1, roughness: 0.25, envMap: ENV, envMapIntensity: 1.2 });
+    [-1, 1].forEach(function (sd) {
+      g.add(box(0.07, 0.09, 2.5, carbon, sd * (cprof(0, 1) + 0.01), 0.24, -0.1, false));        // carbon side skirt
+      var fi2 = box(0.52, 0.22, 0.1, grilleBlack, sd * 0.58, 0.34, L / 2 - 0.02, false); fi2.rotation.y = sd * 0.18; g.add(fi2);   // deep front bumper intake
+      var can = box(0.3, 0.02, 0.16, carbon, sd * 0.88, 0.3, L / 2 - 0.12, false); can.rotation.y = sd * 0.35; g.add(can);          // front canard
+      var hv = box(0.3, 0.014, 0.5, gapM, sd * 0.34, cprof(1.45, 2) + 0.004, 1.45, false); hv.rotation.x = topPitch(1.45); g.add(hv); // bonnet vent
+      var dv = box(0.34, 0.014, 0.42, gapM, sd * 0.36, cprof(-1.5, 2) + 0.004, -1.5, false); dv.rotation.x = topPitch(-1.5); g.add(dv); // rear deck vent
+      var lip = box(0.05, 0.5, 0.06, carbon, sd * (hwSide + 0.02), 0.52, -0.18, false); g.add(lip);  // intake leading-edge lip
+    });
+    [[-0.93, 1.45], [0.93, 1.45], [-0.93, -1.45], [0.93, -1.45]].forEach(function (p) {   // wheel-arch lips
+      var arch = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.028, 8, 20, Math.PI), carbon);
+      arch.position.set(p[0] * 1.01, 0.37, p[1]); arch.rotation.y = Math.PI / 2; g.add(arch);
+    });
+    var badge = new THREE.Mesh(new THREE.CircleGeometry(0.045, 16), badgeM);
+    badge.position.set(0, cprof(2.18, 2) + 0.01, 2.18); badge.rotation.x = -Math.PI / 2 + topPitch(2.18); g.add(badge);   // gold nose badge
     // the cabin is built in its own group and fitted under the lower, curved canopy
     var gMain = g; var cabin = new THREE.Group(); g = cabin;
     // --- detailed cabin ---
@@ -5094,6 +5127,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       var sd = pr[0], im = pr[1];
       var fi = box(0.20, 0.05, 0.05, im, sd * 0.80, cprof(1.95, 2) - 0.02, 1.95, false); fi.rotation.y = sd * 0.4; g.add(fi);
       g.add(box(0.20, 0.06, 0.04, im, sd * 0.78, 0.60, -L / 2 + 0.01, false));
+      g.add(box(0.1, 0.03, 0.02, im, sd * 0.99, 0.99, 0.645, false));   // mirror indicator repeater
     });
     if (opts.type === "taxi") {
       g.add(box(0.52, 0.15, 0.28, mat(0xf5f2e8, 0.4, 0.05, 0xffc93d, 0.6), 0, 1.38, -L * 0.06, false)); // TAXI roof sign
@@ -5108,7 +5142,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     var tyreM = new THREE.MeshStandardMaterial({ color: 0x0b0b0d, metalness: 0, roughness: 0.88 });
     var rimM = new THREE.MeshStandardMaterial({ color: 0x0c0d0f, metalness: 1, roughness: 0.32, envMap: ENV, envMapIntensity: 1.3 });
     var discM = new THREE.MeshStandardMaterial({ color: 0x3a3a40, metalness: 0.8, roughness: 0.4 });
-    var caliperM = new THREE.MeshStandardMaterial({ color: 0xb01018, metalness: 0.3, roughness: 0.4 });
+    var caliperM = new THREE.MeshStandardMaterial({ color: 0xc4161c, emissive: 0x7d0a10, emissiveIntensity: 0.35, metalness: 0.3, roughness: 0.4 });   // red brake calipers, like the reference car
     var discG = CG.disc || (CG.disc = new THREE.CylinderGeometry(0.207, 0.207, 0.02, 32).rotateZ(Math.PI / 2));
     var spokeG = CG.spoke || (CG.spoke = new THREE.BoxGeometry(0.022, 0.42, 0.035));
     var hubG = CG.hub || (CG.hub = new THREE.CylinderGeometry(0.06, 0.06, 0.02, 20).rotateZ(Math.PI / 2));
@@ -5124,7 +5158,9 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
         spoke.position.x = side * (wd * 0.5 - 0.03); spoke.rotation.x = (sp * 36 + kk * 4) * Math.PI / 180; spin.add(spoke);
       }
       var hubM = new THREE.Mesh(hubG, chromeD); hubM.position.x = side * (wd * 0.5 - 0.02); spin.add(hubM);
-      var cal = box(0.05, 0.09, 0.14, caliperM, side * (wd * 0.5 - 0.095), 0.12, 0.045, false); steer.add(cal);   // caliper (does not spin)
+      var cal = box(0.05, 0.14, 0.18, caliperM, side * (wd * 0.5 - 0.095), 0.13, 0.045, false); steer.add(cal);   // big red caliper (does not spin)
+      var lipR = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.013, 8, 36).rotateY(Math.PI / 2), chromeD);
+      lipR.position.x = side * (wd * 0.5 - 0.012); spin.add(lipR);   // polished alloy rim lip
       steer.userData.spin = spin;
       return steer;
     }
@@ -6129,6 +6165,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   var hudEl = el("hud"), moneyEl = el("money"), starsEl = el("stars"),
       clockEl = el("clock"), bannerEl = el("mission-banner"), toastEl = el("toast"),
       speedoEl = el("speedo"), speedEl = el("speed"), promptEl = el("prompt"), carHelpEl = el("car-help"),
+      gearEl = el("gear"), gearModeEl = el("gear-mode"), rpmEl = el("rpm"), indLeftEl = el("ind-left"), indRightEl = el("ind-right"),
       markerInfoEl = el("marker-info"), respectFill = el("respect-fill"),
       respectVal = el("respect-val"), touchEl = el("touch");
   var toastTimer = null;
@@ -6383,17 +6420,18 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   var camView = 0;
   // In the CAR, C / V / CAMERA cycle the six car views (CAR_VIEWS
   // below); on foot and on the bike they cycle the five views above.
-  var CAR_VIEWS = ["Chase view", "Cockpit view", "Mirror view", "Door view", "Hood view", "Rear view", "Top view", "Car view", "Close chase view", "Cinematic view", "Orbit view"];
-  // Six car angles are offered, cycled with C (Unity Phase 1 port):
+  var CAR_VIEWS = ["Chase view", "Cockpit view", "Mirror view", "Door view", "Hood view", "Rear view", "Top view", "Car view", "Close chase view", "Cinematic view", "Orbit view", "Bumper view"];
+  // Seven car angles are offered, cycled with C (Unity Phase 1 port + Bumper):
   // 0 Chase (smooth follow behind) · 8 Close chase (low, tight racing
   // view) · 4 Hood (first-person from the bonnet) · 1 Cockpit (the
   // driver's seat — the man at the steering wheel, the gear stick in his
   // hand, dashboard and controls, and the road ahead through the
-  // windscreen) · 9 Cinematic (automatic side / front / rear / drone
+  // windscreen) · 11 Bumper (low at the front bumper, road rushing past)
+  // · 9 Cinematic (automatic side / front / rear / drone
   // cuts while driving) · 10 Free orbit (mouse movement alone orbits the
   // parked car). Mirror / Door / Rear / Top / Car stay in the list for
   // Settings and setCarView, but C no longer cycles to them.
-  var CAR_VIEW_ORDER = [0, 8, 4, 1, 9, 10];
+  var CAR_VIEW_ORDER = [0, 8, 4, 1, 11, 9, 10];   // Chase, Close chase, Hood, Cockpit, Bumper, Cinematic, Free orbit
   var carView = 0;
   var cinematicShot = 0, cinematicT = 0;   // cinematic camera: which shot, and how long until the next cut
   var canopyHiddenCar = null;   // the car whose glass canopy + roof are hidden in the Inside view (restored on any other view / exit)
@@ -6433,13 +6471,85 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     toast("CAR RESET", "Back at its parking spot");
     sndClick();
   }
-  // H — headlights: force them on (in daylight they are normally off;
-  // at night they come on by themselves). Tap again to go back to auto.
+  // ---------- Premium hypercar controls (2026-12-12) ----------
+  // Keyboard only, the user drives — no auto-drive. State for the driven
+  // supercar: headlight mode, indicators/hazards, manual gearbox.
+  // Headlights start on AUTO (the existing Day/Night behaviour: off in
+  // daylight, low beam at night); H then cycles low -> high -> off -> low,
+  // and N toggles high beam. G.headMode: -1 auto, 0 off, 1 low, 2 high.
+  var carCtl = { indL: false, indR: false, haz: false, blinkT: 0, blinkOn: false, indAge: 0, indTurned: false, indStraightT: 0, manual: false, gearSel: 0 };
+  function gearLabel(gr) { return gr === -1 ? "R" : gr === 0 ? "N" : "D" + gr; }
+  function setHeadMode(m) {
+    G.headMode = m;
+    G.headlights = m > 0;
+    toast(m === 2 ? "HIGH BEAM" : m === 1 ? "HEADLIGHTS — LOW" : "HEADLIGHTS OFF",
+          m === 2 ? "Full beam — H or N to dip" : m === 1 ? "Low beam — H for high beam, N for high beam" : "Lights off — H for low beam");
+    sndClick();
+  }
+  // H — headlights off / low / high cycle (from auto, first press = low).
   function toggleHeadlights() {
     if (!G.started || G.over) return;
-    G.headlights = !G.headlights;
-    toast(G.headlights ? "HEADLIGHTS ON" : "HEADLIGHTS AUTO", G.headlights ? "Forced on — tap H again for auto" : "On at night, off in daylight");
+    var m = G.headMode == null ? -1 : G.headMode;
+    setHeadMode(m === -1 ? 1 : m === 1 ? 2 : m === 2 ? 0 : 1);
+  }
+  // N — high beam toggle (high -> low, anything else -> high).
+  function toggleHighBeam() {
+    if (!G.started || G.over || !drivingCarView()) return;
+    setHeadMode(G.headMode === 2 ? 1 : 2);
+  }
+  // Z / X — left / right indicator; F — hazards. Blink + tick + auto-cancel
+  // are driven in updateVehicle. Note the material naming: the driver sits
+  // at +x (screen-left from the chase camera), so the LEFT indicator lights
+  // ud.indR (the +x lamps) and the RIGHT indicator lights ud.indL (-x) —
+  // the same mapping the old steer-based blink used.
+  function setIndicator(side) {
+    if (!drivingCarView()) return;
+    carCtl.haz = false;
+    if (side === "L") { carCtl.indL = !carCtl.indL; carCtl.indR = false; }
+    else { carCtl.indR = !carCtl.indR; carCtl.indL = false; }
+    carCtl.blinkT = 0; carCtl.blinkOn = false; carCtl.indAge = 0; carCtl.indTurned = false; carCtl.indStraightT = 0;
+    toast(carCtl.indL ? "LEFT INDICATOR" : carCtl.indR ? "RIGHT INDICATOR" : "INDICATORS OFF", "Z = left · X = right · F = hazards");
+  }
+  function toggleHazards() {
+    if (!drivingCarView()) return;
+    carCtl.haz = !carCtl.haz; carCtl.indL = false; carCtl.indR = false;
+    carCtl.blinkT = 0; carCtl.blinkOn = false; carCtl.indAge = 0;
+    toast(carCtl.haz ? "HAZARD LIGHTS ON" : "HAZARD LIGHTS OFF", "F toggles the hazards");
+  }
+  function clearIndicators(v) {
+    carCtl.indL = false; carCtl.indR = false; carCtl.haz = false; carCtl.blinkOn = false;
+    if (v && v.mesh.userData.indL) v.mesh.userData.indL.emissiveIntensity = 0;
+    if (v && v.mesh.userData.indR) v.mesh.userData.indR.emissiveIntensity = 0;
+  }
+  // G — automatic / manual gearbox. Switching to manual keeps the gear the
+  // car is already in; "." shifts up, "," shifts down (R, N, D1-D6).
+  // Reverse can only be selected at a near-standstill, like a real box.
+  function toggleGearbox() {
+    if (!drivingCarView()) return;
+    carCtl.manual = !carCtl.manual;
+    if (carCtl.manual) {
+      var cur = G.drivingVehicle.gear == null ? 0 : G.drivingVehicle.gear;
+      carCtl.gearSel = clamp(cur, -1, 6);
+    }
+    toast(carCtl.manual ? "MANUAL GEARBOX — " + gearLabel(carCtl.gearSel) : "AUTOMATIC GEARBOX",
+          carCtl.manual ? ". shifts up · , shifts down · G back to auto" : "The car shifts by itself · G for manual");
     sndClick();
+  }
+  function shiftGear(d) {
+    if (!drivingCarView() || !carCtl.manual) return;
+    var next = clamp(carCtl.gearSel + d, -1, 6);
+    if (next === -1 && Math.abs(G.drivingVehicle.speed) > 2) { toast("TOO FAST FOR REVERSE", "Slow right down, then , into R"); return; }
+    if (next === carCtl.gearSel) return;
+    carCtl.gearSel = next;
+    beep(1180, 0.05, "square", 0.045);
+    toast("GEAR " + gearLabel(next), next === -1 ? "W / S drive backwards" : next === 0 ? "Neutral — the car coasts" : ". up · , down");
+  }
+  // Y — horn: two generated tones, no sound file.
+  function sndHorn() {
+    if (!drivingCarView()) return;
+    initAudio();
+    beep(370, 0.38, "sawtooth", 0.09);
+    beep(466, 0.38, "sawtooth", 0.09);
   }
   function setCamView(i) {
     camView = ((i % CAM_VIEWS.length) + CAM_VIEWS.length) % CAM_VIEWS.length;
@@ -6652,6 +6762,17 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     if ((e.code === "KeyC" || e.code === "KeyV") && !e.repeat) cycleCameraView();
     if (e.code === "KeyR" && !e.repeat) resetCar();
     if (e.code === "KeyH" && !e.repeat) toggleHeadlights();
+    // Premium hypercar keys — only while driving the car, never while typing
+    if (!e.repeat && !(e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA"))) {
+      if (e.code === "KeyN") toggleHighBeam();
+      else if (e.code === "KeyZ") setIndicator("L");
+      else if (e.code === "KeyX") setIndicator("R");
+      else if (e.code === "KeyF") toggleHazards();
+      else if (e.code === "KeyG") toggleGearbox();
+      else if (e.code === "Period") { if (drivingCarView()) e.preventDefault(); shiftGear(1); }
+      else if (e.code === "Comma") { if (drivingCarView()) e.preventDefault(); shiftGear(-1); }
+      else if (e.code === "KeyY") sndHorn();
+    }
     if (!G.started && (e.code === "Enter" || e.code === "Space")) startGame();
   });
   window.addEventListener("keyup", function (e) { keys[e.code] = false; });
@@ -6751,6 +6872,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       if (brakeGain) brakeGain.gain.value = 0; brakeSm = 0; if (brakeSrc) { try { brakeSrc.stop(); } catch (e) {} brakeSrc = null; }
       if (revGain) revGain.gain.value = 0; revSm = 0;
       if (v.mesh.userData.driver) v.mesh.userData.driver.visible = false;
+      clearIndicators(v);   // indicators/hazards off when you get out
       sndClick();
     } else {
       var best = null, bestD = 4.2;
@@ -6932,11 +7054,19 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       lampLights.forEach(function (L) { if (L.light) L.light.intensity = 0; });
     }
     lampBulbMat.emissiveIntensity = 0.15 + nightF * 2.2;
-    var hlOn = G.headlights || nightF > 0.02;   // H forces the lights on; otherwise they follow the night
+    // Headlight level: AUTO (-1) follows the night as before; H / N set
+    // off (0), low beam (1) or high beam (2 — brighter, narrower, longer).
+    var headMode = G.headMode == null ? -1 : G.headMode;
+    var hlLevel = headMode === -1 ? (nightF > 0.02 ? 1 : 0) : headMode;
+    G.headlights = hlLevel > 0;
     playerVehicles.forEach(function (v) {
-      if (v.mesh.userData.beam) v.mesh.userData.beam.intensity = hlOn ? 110 : 0;
-      v.mesh.userData.hl.emissiveIntensity = hlOn ? 1.9 : 0.3;
-      if (v.mesh.userData.poolMat) v.mesh.userData.poolMat.opacity = hlOn ? 0.5 : 0;
+      if (v.mesh.userData.beam) {
+        v.mesh.userData.beam.intensity = hlLevel === 2 ? 230 : hlLevel === 1 ? 110 : 0;
+        v.mesh.userData.beam.angle = hlLevel === 2 ? 0.38 : 0.52;
+        v.mesh.userData.beam.distance = hlLevel === 2 ? 48 : 34;
+      }
+      v.mesh.userData.hl.emissiveIntensity = hlLevel === 2 ? 2.6 : hlLevel === 1 ? 1.9 : 0.3;
+      if (v.mesh.userData.poolMat) v.mesh.userData.poolMat.opacity = hlLevel === 2 ? 0.65 : hlLevel === 1 ? 0.5 : 0;
     });
     traffic.forEach(function (t) {
       t.mesh.userData.hl.emissiveIntensity = 0.25 + nightF * 1.2;
@@ -7038,10 +7168,10 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   }
 
   // Unity Phase 1 port — arcade-realistic driving: an engine torque curve,
-  // a 5-speed automatic gearbox (reverse / neutral / drive), handbrake
-  // drifting with a real slide, and downforce that plants the car as
-  // speed rises. No nitro, no damage — Phase 1 only.
-  var GEAR_TOPS = [0, 0.24, 0.44, 0.62, 0.8, 1.0];   // top of each gear (1..5) as a fraction of top speed
+  // a 6-speed gearbox (reverse / neutral / D1-D6; automatic, or manual
+  // with G + . / ,), handbrake drifting with a real slide, and downforce
+  // that plants the car as speed rises. No nitro, no damage.
+  var GEAR_TOPS = [0, 0.2, 0.36, 0.52, 0.68, 0.84, 1.0];   // top of each gear (1..6) as a fraction of top speed
   function torqueAt(rpm01) {   // engine torque curve: weak at idle, strongest mid-range, fading at the redline
     var r = clamp(rpm01, 0, 1);
     return 0.55 + 0.45 * Math.sin(Math.PI * (0.15 + 0.7 * r));
@@ -7135,27 +7265,53 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     var throttle = inp.z, steerIn = -inp.x;
     var handbrake = isPlayer && keys["Space"];
     var maxF = v.topSpeed, maxR = -9;
-    // --- gearbox: pick the gear from road speed, RPM inside the gear ---
+    // --- gearbox: automatic picks the gear from road speed; manual (G)
+    // keeps the gear the driver selected with . / , (R, N, D1-D6).
+    // RPM sits inside the current gear's band either way. ---
     var spdF0 = clamp(Math.abs(v.speed) / maxF, 0, 1);
     var prevGear = v.gear == null ? 1 : v.gear;
     var gear = 1, rpm01 = 0.3;
-    if (v.speed < -0.5) { gear = -1; rpm01 = clamp(Math.abs(v.speed) / 9, 0.15, 0.95); }
+    var manualBox = !!(isPlayer && v.kind === "car" && carCtl.manual);
+    if (manualBox) {
+      gear = carCtl.gearSel;
+      if (gear > 0) rpm01 = 0.22 + 0.73 * clamp((spdF0 - GEAR_TOPS[gear - 1]) / Math.max(GEAR_TOPS[gear] - GEAR_TOPS[gear - 1], 0.01), 0, 1);
+      else if (gear === 0) rpm01 = throttle !== 0 ? 0.62 : 0.12;   // neutral: the engine just revs
+      else rpm01 = clamp(Math.abs(v.speed) / 9, 0.15, 0.95);
+    } else if (v.speed < -0.5) { gear = -1; rpm01 = clamp(Math.abs(v.speed) / 9, 0.15, 0.95); }
     else if (Math.abs(v.speed) < 0.05 && throttle === 0) { gear = 0; rpm01 = 0.12; }
     else {
-      for (var gi = 1; gi <= 5; gi++) {
+      for (var gi = 1; gi <= 6; gi++) {
         gear = gi;
         var lo = GEAR_TOPS[gi - 1], hi = GEAR_TOPS[gi];
-        if (spdF0 <= hi || gi === 5) { rpm01 = 0.25 + 0.7 * clamp((spdF0 - lo) / Math.max(hi - lo, 0.01), 0, 1); break; }
+        if (spdF0 <= hi || gi === 6) { rpm01 = 0.25 + 0.7 * clamp((spdF0 - lo) / Math.max(hi - lo, 0.01), 0, 1); break; }
       }
     }
-    v.gear = gear; v.rpm01 = rpm01;
-    if (isPlayer && gear !== prevGear && gear > 0 && prevGear > 0) { v.shiftT = 0.14; beep(1180, 0.05, "square", 0.045); }   // gear-shift blip on the upshift
+    v.gear = gear; v.rpm01 = rpm01; v.manualBox = manualBox;
+    if (isPlayer && !manualBox && gear !== prevGear && gear > 0 && prevGear > 0) { v.shiftT = 0.14; beep(1180, 0.05, "square", 0.045); }   // gear-shift blip on the automatic upshift (manual shifts blip in shiftGear)
     if (v.shiftT > 0) v.shiftT -= dt;
     var drifting = !!(v.kind === "car" && handbrake && Math.abs(v.speed) > 6);
     v.drifting = drifting;
     // --- engine: the torque curve drives the acceleration, so the car
     // pulls hardest mid-gear and the pull fades near the top of each gear ---
-    if (throttle > 0) v.speed += v.accel * torqueAt(rpm01) * dt * (1 - Math.max(v.speed, 0) / (maxF * 1.25));
+    if (manualBox && gear > 0) {
+      // manual forward gear: pull is strongest in the low gears, and the
+      // gear's top speed caps the car (engine braking if you downshift
+      // into a gear that is too low for the speed). S brakes to a stop —
+      // it does not reverse in a forward gear; select N/R for that.
+      var gearCap = maxF * GEAR_TOPS[gear];
+      if (throttle > 0 && v.speed < gearCap) v.speed += v.accel * torqueAt(rpm01) * (1.18 - 0.07 * gear) * dt * (1 - Math.max(v.speed, 0) / (maxF * 1.25));
+      else if (throttle < 0) v.speed -= (v.speed > 0.5 ? 20 : 0) * dt;
+      else v.speed -= v.speed * 0.55 * dt;
+      if (v.speed > gearCap) v.speed -= (v.speed - gearCap) * 1.8 * dt;
+      if (throttle < 0 && v.speed < 0) v.speed = Math.min(0, v.speed + 8 * dt);
+    } else if (manualBox && gear === 0) {
+      if (throttle < 0) v.speed -= (v.speed > 0.5 ? 20 : 0) * dt;   // neutral: S only brakes, W only revs
+      else v.speed -= v.speed * 0.55 * dt;
+      if (throttle < 0 && v.speed < 0) v.speed = Math.min(0, v.speed + 8 * dt);
+    } else if (manualBox && gear === -1) {
+      if (throttle !== 0) v.speed -= 8 * dt;                          // reverse gear: W or S drives backwards
+      else v.speed -= v.speed * 0.8 * dt;
+    } else if (throttle > 0) v.speed += v.accel * torqueAt(rpm01) * dt * (1 - Math.max(v.speed, 0) / (maxF * 1.25));
     else if (throttle < 0) v.speed -= (v.speed > 0.5 ? 20 : 8) * dt;
     else v.speed -= v.speed * 0.55 * dt;                    // engine drag
     if (handbrake) {   // handbrake: separate from the foot brake — it locks the rear wheels, so on top of the
@@ -7262,7 +7418,8 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
         udd.drvFore.scale.set(1, flen, 1);
       }
       if (udd.gearLever) {
-        var gearT = throttle > 0 ? -0.09 : (throttle < 0 && v.speed <= 0.5 ? 0.12 : 0);
+        var gearT = v.manualBox ? (gear > 0 ? -0.06 - 0.012 * gear : gear === -1 ? 0.12 : 0)
+                                : (throttle > 0 ? -0.09 : (throttle < 0 && v.speed <= 0.5 ? 0.12 : 0));
         udd.gearLever.rotation.x = lerp(udd.gearLever.rotation.x, gearT, 1 - Math.pow(0.001, dt));
       }
     }
@@ -7279,11 +7436,33 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       var braking = (throttle < 0 && v.speed > 0.5) || handbrake;
       ud.tl.emissiveIntensity = braking ? 3.6 : 1.1;
       if (ud.rev) ud.rev.emissiveIntensity = v.speed < -0.5 ? 3.2 : 0.15;   // reverse lights, only while actually moving backwards
-      var tSec = performance.now() / 1000;
-      var indAmp = (tSec % 0.85) < 0.52 ? 2.8 : 0;
-      if (ud.indL) ud.indL.emissiveIntensity = v.steerVis < -0.14 ? indAmp : 0;
-      if (ud.indR) ud.indR.emissiveIntensity = v.steerVis > 0.14 ? indAmp : 0;
-      var rpmF = clamp(Math.abs(v.speed) / v.topSpeed, 0, 1);
+      // Indicators (Z left / X right / F hazards): 1.5 Hz blink with a
+      // soft tick on each flash, auto-cancel after the turn (steering
+      // turned toward the indicated side, then straight again) or after
+      // 10 s. LEFT lights ud.indR (+x, driver side), RIGHT lights
+      // ud.indL (-x) — see setIndicator. Space/handbrake stays silent;
+      // the tick is the indicator relay, nothing to do with Space.
+      if (isPlayer && (carCtl.indL || carCtl.indR || carCtl.haz)) {
+        carCtl.blinkT += dt; carCtl.indAge += dt;
+        var blinkNow = (carCtl.blinkT % 0.667) < 0.333;
+        if (blinkNow && !carCtl.blinkOn) beep(1560, 0.03, "square", 0.02);   // soft indicator tick
+        carCtl.blinkOn = blinkNow;
+        if (!carCtl.haz) {
+          if ((carCtl.indL && v.steerVis > 0.18) || (carCtl.indR && v.steerVis < -0.18)) carCtl.indTurned = true;
+          if (carCtl.indTurned && Math.abs(v.steerVis) < 0.05) {
+            carCtl.indStraightT += dt;
+            if (carCtl.indStraightT > 0.7) clearIndicators(v);
+          } else carCtl.indStraightT = 0;
+          if (carCtl.indAge > 10) clearIndicators(v);
+        }
+        var indAmp = carCtl.blinkOn ? 2.8 : 0;
+        if (ud.indR) ud.indR.emissiveIntensity = (carCtl.indL || carCtl.haz) ? indAmp : 0;
+        if (ud.indL) ud.indL.emissiveIntensity = (carCtl.indR || carCtl.haz) ? indAmp : 0;
+      } else {
+        if (ud.indL) ud.indL.emissiveIntensity = 0;
+        if (ud.indR) ud.indR.emissiveIntensity = 0;
+      }
+      var rpmF = clamp(v.rpm01 == null ? Math.abs(v.speed) / v.topSpeed : v.rpm01, 0, 1);
       if (ud.exh) ud.exh.emissiveIntensity = 0.25 + rpmF * 1.5 + (throttle > 0 ? Math.random() * 0.25 : 0);
       var rm2 = revMats();
       var lit = Math.round(rpmF * 8);
@@ -7361,7 +7540,14 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       // which never had a sound.) The beep() helper itself stays for
       // other sounds (reversing beeper, UI clicks, cash, win/fail).
     }
-    if (isPlayer) speedEl.textContent = Math.round(Math.abs(v.speed) * 3.6);
+    if (isPlayer) {
+      speedEl.textContent = Math.round(Math.abs(v.speed) * 3.6);
+      if (gearEl) gearEl.textContent = gearLabel(v.gear == null ? 0 : v.gear);
+      if (gearModeEl) gearModeEl.textContent = v.manualBox ? "MANUAL" : "AUTO";
+      if (rpmEl) rpmEl.textContent = Math.round(900 + (v.rpm01 || 0.12) * 7300);
+      if (indLeftEl) indLeftEl.className = (carCtl.indL || carCtl.haz) && carCtl.blinkOn ? "ind-on" : "";
+      if (indRightEl) indRightEl.className = (carCtl.indR || carCtl.haz) && carCtl.blinkOn ? "ind-on" : "";
+    }
   }
 
   function updateTraffic(dt) {
@@ -7691,6 +7877,11 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       var cb = 5.4 + Math.abs(v.speed) * 0.06;
       tx = focus.x - fx * cb; tz = focus.z - fz * cb; ty = focusY + 1.5;
       lx = focus.x + fx * 6; ly = focusY + 0.9; lz = focus.z + fz * 6;
+    } else if (carMode && view === 11) {   // BUMPER view — low at the front bumper, road rushing past
+      snap = true;
+      var bLen = v.mesh.userData.len || 4.8;
+      tx = focus.x + fx * (bLen / 2 + 0.35); tz = focus.z + fz * (bLen / 2 + 0.35); ty = focusY + 0.45;
+      lx = focus.x + fx * (bLen / 2 + 14); ly = focusY + 0.35; lz = focus.z + fz * (bLen / 2 + 14);
     } else if (carMode && view === 9) {   // CINEMATIC — automatic cuts: side / front 3-4 / rear 3-4 / drone, a new shot every few seconds while driving
       cinematicT -= dt;
       if (cinematicT <= 0) { cinematicShot = (cinematicShot + 1) % 4; cinematicT = 3.5; snap = true; }
@@ -7753,7 +7944,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     // Interior and eye-level views keep their exact spot (Inside car,
     // Inside mirror, Hood, Rear in a car; Person's view on foot); the
     // outside views get the building check above.
-    var keepSpot = isTopView || (carMode ? (view === 1 || view === 2 || view === 4 || view === 5) : (view === 4));
+    var keepSpot = isTopView || (carMode ? (view === 1 || view === 2 || view === 4 || view === 5 || view === 11) : (view === 4));
     if (!G.inside && !keepSpot) {
       var sh = shortenCam(focus.x, focus.z, tx, tz);
       tx = sh.x; tz = sh.z;
@@ -7784,9 +7975,9 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     camera.position.copy(camPos);
     if (isTopView) camera.up.set(0, 0, -1); else camera.up.set(0, 1, 0);
     camera.lookAt(camLook.x, camLook.y, camLook.z);
-    // speed FOV: the view widens from 65 at rest to 78 at top speed in
+    // speed FOV: the view widens from 65 at rest to 80 at top speed in
     // the car, so speed reads on screen; on foot it stays at 62
-    var wantFov = isCar ? 65 + 13 * clamp(Math.abs(v.speed) / v.topSpeed, 0, 1) : 62;
+    var wantFov = isCar ? 65 + 15 * clamp(Math.abs(v.speed) / v.topSpeed, 0, 1) : 62;
     camera.fov = lerp(camera.fov, wantFov, 1 - Math.pow(0.01, dt));
     if (Math.abs(camera.fov - (camera._lastFov || 0)) > 0.05) { camera.updateProjectionMatrix(); camera._lastFov = camera.fov; }
   }
