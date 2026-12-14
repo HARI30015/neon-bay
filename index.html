@@ -95,6 +95,12 @@
   #rpm-line { font-size: 11px; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
   #ind-line { font-size: 15px; line-height: 1.1; color: rgba(255,160,24,.18); }
   #ind-line .ind-on { color: #ffa018; }
+  #rpm-bar, #nitro-bar { height: 4px; background: rgba(255,255,255,.14); border-radius: 2px; margin: 2px 0 0 auto; width: 120px; overflow: hidden; }
+  #rpm-fill { height: 100%; width: 12%; background: var(--cyan); }
+  #nitro-fill { height: 100%; width: 100%; background: #ff7a1a; }
+  #nitro-line { font-size: 10px; letter-spacing: .18em; color: var(--ink-dim); margin-top: 3px; }
+  #aid-line { font-size: 10px; letter-spacing: .14em; color: rgba(255,255,255,.25); margin-top: 2px; }
+  #aid-line .on { color: #8fe63a; }
   #prompt {
     position: absolute; left: 50%; bottom: calc(118px + env(safe-area-inset-bottom)); transform: translateX(-50%);
     padding: 8px 16px; font-size: 14px; display: none; white-space: nowrap;
@@ -545,19 +551,23 @@
   <div id="marker-info"></div>
   <div id="inside-label" class="plate"></div>
   <div id="toast"></div>
-  <div id="speedo" class="plate"><div id="ind-line"><span id="ind-left">&#9664;</span> <span id="ind-right">&#9654;</span></div><div id="speed">0</div><div id="speed-unit">KM/H</div><div id="gear-line"><span id="gear">N</span> <span id="gear-mode">AUTO</span></div><div id="rpm-line"><span id="rpm">900</span> RPM</div></div>
+  <div id="speedo" class="plate"><div id="ind-line"><span id="ind-left">&#9664;</span> <span id="ind-right">&#9654;</span></div><div id="speed">0</div><div id="speed-unit">KM/H</div><div id="gear-line"><span id="gear">N</span> <span id="gear-mode">AUTO</span></div><div id="rpm-line"><span id="rpm">900</span> RPM</div><div id="rpm-bar"><div id="rpm-fill"></div></div><div id="nitro-line">NITRO</div><div id="nitro-bar"><div id="nitro-fill"></div></div><div id="aid-line"><span id="tcs-ind">TCS</span> · <span id="abs-ind">ABS</span></div></div>
   <div id="car-help" class="plate" aria-label="Car controls">
     <div class="car-help-title" id="car-help-title">DRIVING</div>
     <div class="car-help-row"><span class="control-keys"><b>W</b><b>↑</b></span><span>Accelerate</span></div>
     <div class="car-help-row"><span class="control-keys"><b>S</b><b>↓</b></span><span>Foot brake (screech) · then reverse (beeps)</span></div>
     <div class="car-help-row"><span class="control-keys"><b>A</b><b>D</b><b>←</b><b>→</b></span><span>Steer left / right</span></div>
     <div class="car-help-row"><span class="control-keys"><b>Space</b></span><span>Handbrake — locks the rear wheels (silent) · hold in a corner to drift</span></div>
-    <div class="car-help-row"><span class="control-keys"><b>C</b></span><span>Camera: Chase · Close · Hood · Cockpit · Bumper · Cinematic · Orbit</span></div>
+    <div class="car-help-row"><span class="control-keys"><b>C</b></span><span>Camera: Chase · Close · Hood · Cockpit · Bumper · Cinematic · Orbit · Photo</span></div>
     <div class="car-help-row"><span class="control-keys"><b>R</b></span><span>Reset car</span></div>
     <div class="car-help-row"><span class="control-keys"><b>H</b><b>N</b></span><span>Headlights off / low / high · N = high beam</span></div>
     <div class="car-help-row"><span class="control-keys"><b>Z</b><b>X</b><b>F</b></span><span>Left / right indicator · F = hazards</span></div>
     <div class="car-help-row"><span class="control-keys"><b>G</b><b>.</b><b>,</b></span><span>Auto / manual gearbox · . shift up, , shift down (R N D1–D6)</span></div>
     <div class="car-help-row"><span class="control-keys"><b>Y</b></span><span>Horn</span></div>
+    <div class="car-help-row"><span class="control-keys"><b>Shift</b></span><span>Nitro boost — hold while driving (drains, refills when off)</span></div>
+    <div class="car-help-row"><span class="control-keys"><b>V</b></span><span>Look back — hold to look behind the car</span></div>
+    <div class="car-help-row"><span class="control-keys"><b>O</b></span><span>Open / close the doors</span></div>
+    <div class="car-help-row"><span class="control-keys"><b>L</b><b>J</b></span><span>L = next paint · J = next wheels</span></div>
     <div class="car-help-row"><span class="control-keys"><b>E</b></span><span id="car-help-exit">Exit the car</span></div>
   </div>
   <div id="prompt" class="plate"></div>
@@ -887,12 +897,16 @@
       <div class="control-row"><span class="control-keys"><b>S</b><b>↓</b></span><span>Foot brake in car / bike — slows smoothly with its own screech (hold to reverse — reversing beeps)</span></div>
       <div class="control-row"><span class="control-keys"><b>Space</b></span><span>Jump · Handbrake in car / bike — separate from the foot brake: locks the rear wheels for a hard, sharp stop, silent — hold it through a corner to drift</span></div>
       <div class="control-row"><span class="control-keys"><b>E</b></span><span>Enter / exit car or bike · Enter building</span></div>
-      <div class="control-row"><span class="control-keys"><b>C</b></span><span>— camera: on foot Follow / Front / Top / Side / Person's view · in the car 7 views: Chase, Close chase, Hood, Cockpit (the driver's seat — steering wheel, gear stick, dashboard and controls, road ahead), Bumper, Cinematic, Free orbit (move the mouse to orbit the parked car)</span></div>
+      <div class="control-row"><span class="control-keys"><b>C</b></span><span>— camera: on foot Follow / Front / Top / Side / Person's view · in the car 8 views: Chase, Close chase, Hood, Cockpit (the driver's seat — steering wheel, gear stick, dashboard and controls, road ahead), Bumper, Cinematic, Free orbit (move the mouse to orbit the parked car), Photo (the car freezes — move the mouse to orbit, scroll to zoom)</span></div>
       <div class="control-row"><span class="control-keys"><b>R</b></span><span>Reset the car to its parking spot (if flipped or stuck)</span></div>
       <div class="control-row"><span class="control-keys"><b>H</b><b>N</b></span><span>Headlights: H cycles low / high / off (they start on auto — on at night by themselves) · N = high beam on / off</span></div>
       <div class="control-row"><span class="control-keys"><b>Z</b><b>X</b><b>F</b></span><span>Indicators in the car: Z = left, X = right (they blink, tick, and cancel themselves after the turn) · F = hazard lights</span></div>
       <div class="control-row"><span class="control-keys"><b>G</b><b>.</b><b>,</b></span><span>Gearbox in the car: G = automatic / manual · in manual, . shifts up and , shifts down through R, N, D1–D6 (gear, RPM and km/h show on the speedometer; in R, W / S drive backwards)</span></div>
       <div class="control-row"><span class="control-keys"><b>Y</b></span><span>Horn in the car</span></div>
+      <div class="control-row"><span class="control-keys"><b>Shift</b></span><span>Nitro in the car: hold Left Shift while driving for a boost — the tank drains while held and refills when you let go; the exhausts flare and the view widens</span></div>
+      <div class="control-row"><span class="control-keys"><b>V</b></span><span>Look back in the car: hold V to look behind you</span></div>
+      <div class="control-row"><span class="control-keys"><b>O</b></span><span>Doors in the car: O opens / closes both doors</span></div>
+      <div class="control-row"><span class="control-keys"><b>L</b><b>J</b></span><span>Paint and wheels in the car: L cycles the paint (gunmetal pearl, white, red, blue) · J swaps the wheel style</span></div>
       <div class="control-row"><span class="control-keys"><b>Mouse</b></span><span>— move to look around (no click)</span></div>
       <div class="control-row"><span class="control-keys"><b>M</b></span><span>Map</span></div>
       <div class="control-row"><span class="control-keys"><b>P</b></span><span>Profile</span></div>
@@ -4657,6 +4671,10 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       ctx.beginPath(); ctx.arc(128, 74, 52, Math.PI * 0.85, Math.PI * 2.15); ctx.stroke();
       ctx.strokeStyle = "#19d3e6";
       ctx.beginPath(); ctx.arc(128, 74, 52, Math.PI * 0.85, Math.PI * (0.85 + 1.3 * clamp(rpmF, 0, 1))); ctx.stroke();
+      var na = Math.PI * (0.85 + 1.3 * clamp(rpmF, 0, 1));   // analogue RPM needle (Set 3 CarInteriorAnimator): sweeps the same arc as the RPM ring
+      ctx.strokeStyle = "#ff3b1a"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(128, 74); ctx.lineTo(128 + Math.cos(na) * 46, 74 + Math.sin(na) * 46); ctx.stroke();
+      ctx.fillStyle = "#19d3e6"; ctx.beginPath(); ctx.arc(128, 74, 5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#eafcff"; ctx.font = "900 52px Arial"; ctx.textAlign = "center";
       ctx.fillText(String(Math.round(kmh)), 128, 92);
       ctx.fillStyle = "#7fa8b5"; ctx.font = "700 15px Arial"; ctx.fillText("km/h", 128, 114);
@@ -4943,6 +4961,14 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       var tg = new THREE.Mesh(new THREE.CircleGeometry(0.038, 10), twinGlow);
       tg.position.set(sd * 0.66, 0.46, -L / 2 - 0.115); tg.rotation.y = Math.PI; g.add(tg);
     });
+    // nitro flames (Set 3 nitro): orange cones at the exhaust tips, lit
+    // only while the nitro is firing — animated in updateVehicle.
+    var flameM = new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+    var flames = [];
+    [-1, 1].forEach(function (sd) {
+      var fl = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.34, 8).rotateX(-Math.PI / 2), flameM);
+      fl.position.set(sd * 0.66, 0.39, -L / 2 - 0.28); fl.visible = false; g.add(fl); flames.push(fl);
+    });
     // suspension at each wheel: coil spring + two control arms reaching
     // from the chassis to the wheel (they sit on the body, so they stay
     // put while the wheel steers under them)
@@ -4962,6 +4988,21 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       g.add(box(0.012, 0.02, 1.04, gapM, sd * (hwDoor + 0.012), 0.97, -0.1, false));  // door top seam
     });
     g.add(box(1.5, 0.012, 0.02, gapM, 0, cprof(1.55, 2) + 0.004, 1.55, false));   // bonnet seam
+    // doors that open (O — Set 2 HypercarCockpit / Set 3 CarInteriorAnimator):
+    // thin painted panels on the shut-line outline, hinged at the front
+    // edge so they swing out like real doors. Visual only — the car still
+    // drives with them open. Animated in updateVehicle. The panel sits
+    // 0.05 proud of the body (half-width 0.985 at the door, 1.005 at the
+    // rear seam), so it never sinks into the lofted bodywork.
+    var doorL = new THREE.Group(), doorR = new THREE.Group();
+    doorL.position.set(-(hwDoor + 0.05), 0.72, 0.42); doorR.position.set(hwDoor + 0.05, 0.72, 0.42);
+    [-1, 1].forEach(function (sd) {
+      var dg = sd < 0 ? doorL : doorR;
+      dg.add(box(0.02, 0.5, 1.04, paint, 0, 0, -0.52, false));                 // door panel
+      dg.add(box(0.02, 0.16, 0.5, glassM, 0, 0.17, -0.52, false));             // door glass, upper half
+      dg.add(box(0.025, 0.035, 0.2, chromeD, sd * 0.012, -0.06, -0.3, false)); // door handle
+    });
+    g.add(doorL); g.add(doorR);
     // active carbon rear wing: rises with speed / hard braking (animated in updateVehicle)
     var wingG = new THREE.Group(); wingG.position.set(0, 0, -2.05); g.add(wingG);
     wingG.add(box(1.8, 0.04, 0.44, carbon, 0, 1.12, 0, false));
@@ -5153,15 +5194,16 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       var ty = new THREE.Mesh(cgeo(tk, CAR_DATA[tk]), tyreM); ty.castShadow = true; spin.add(ty);
       spin.add(new THREE.Mesh(cgeo(rk, CAR_DATA[rk]), rimM));
       var dsc = new THREE.Mesh(discG, discM); dsc.position.x = side * (wd * 0.5 - 0.075); spin.add(dsc);
+      var spk = [];
       for (var sp = 0; sp < 5; sp++) for (var kk = -1; kk <= 1; kk += 2) {
         var spoke = new THREE.Mesh(spokeG, rimM);
-        spoke.position.x = side * (wd * 0.5 - 0.03); spoke.rotation.x = (sp * 36 + kk * 4) * Math.PI / 180; spin.add(spoke);
+        spoke.position.x = side * (wd * 0.5 - 0.03); spoke.rotation.x = (sp * 36 + kk * 4) * Math.PI / 180; spoke.userData.kk = kk; spin.add(spoke); spk.push(spoke);
       }
       var hubM = new THREE.Mesh(hubG, chromeD); hubM.position.x = side * (wd * 0.5 - 0.02); spin.add(hubM);
       var cal = box(0.05, 0.14, 0.18, caliperM, side * (wd * 0.5 - 0.095), 0.13, 0.045, false); steer.add(cal);   // big red caliper (does not spin)
       var lipR = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.013, 8, 36).rotateY(Math.PI / 2), chromeD);
       lipR.position.x = side * (wd * 0.5 - 0.012); spin.add(lipR);   // polished alloy rim lip
-      steer.userData.spin = spin;
+      steer.userData.spin = spin; steer.userData.spokes = spk;
       return steer;
     }
     var wheels = [];
@@ -5174,7 +5216,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       beam.position.set(0, 0.65, L / 2);
       var bt = new THREE.Object3D(); bt.position.set(0, 0, L / 2 + 14); g.add(bt); beam.target = bt; g.add(beam);
     }
-    g.userData = { wheels: wheels, wing: wingG, beam: beam, hl: led, tl: tlS, rev: revMat, steerWheel: steerWheel, kind: "car", radius: 1.7, len: L, indL: indMatL, indR: indMatR, exh: exhMat, poolMat: poolMat, cluster: cluster, driver: driver, drvFore: drvFore, drvHand: drvHand, gearLever: gearLever, cabinLight: cabinLight, canopyGlass: canopyMesh, canopyRoof: roofMesh };
+    g.userData = { wheels: wheels, wing: wingG, beam: beam, hl: led, tl: tlS, rev: revMat, steerWheel: steerWheel, kind: "car", radius: 1.7, len: L, indL: indMatL, indR: indMatR, exh: exhMat, poolMat: poolMat, cluster: cluster, driver: driver, drvFore: drvFore, drvHand: drvHand, gearLever: gearLever, cabinLight: cabinLight, canopyGlass: canopyMesh, canopyRoof: roofMesh, paint: paint, paintHi: paintHi, doorL: doorL, doorR: doorR, flames: flames };
     return g;
   }
 
@@ -6166,6 +6208,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       clockEl = el("clock"), bannerEl = el("mission-banner"), toastEl = el("toast"),
       speedoEl = el("speedo"), speedEl = el("speed"), promptEl = el("prompt"), carHelpEl = el("car-help"),
       gearEl = el("gear"), gearModeEl = el("gear-mode"), rpmEl = el("rpm"), indLeftEl = el("ind-left"), indRightEl = el("ind-right"),
+      nitroFillEl = el("nitro-fill"), rpmFillEl = el("rpm-fill"), tcsEl = el("tcs-ind"), absEl = el("abs-ind"),
       markerInfoEl = el("marker-info"), respectFill = el("respect-fill"),
       respectVal = el("respect-val"), touchEl = el("touch");
   var toastTimer = null;
@@ -6420,8 +6463,8 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   var camView = 0;
   // In the CAR, C / V / CAMERA cycle the six car views (CAR_VIEWS
   // below); on foot and on the bike they cycle the five views above.
-  var CAR_VIEWS = ["Chase view", "Cockpit view", "Mirror view", "Door view", "Hood view", "Rear view", "Top view", "Car view", "Close chase view", "Cinematic view", "Orbit view", "Bumper view"];
-  // Seven car angles are offered, cycled with C (Unity Phase 1 port + Bumper):
+  var CAR_VIEWS = ["Chase view", "Cockpit view", "Mirror view", "Door view", "Hood view", "Rear view", "Top view", "Car view", "Close chase view", "Cinematic view", "Orbit view", "Bumper view", "Photo view"];
+  // Eight car angles are offered, cycled with C (Unity Phase 1 port + Bumper + Photo):
   // 0 Chase (smooth follow behind) · 8 Close chase (low, tight racing
   // view) · 4 Hood (first-person from the bonnet) · 1 Cockpit (the
   // driver's seat — the man at the steering wheel, the gear stick in his
@@ -6429,9 +6472,10 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   // windscreen) · 11 Bumper (low at the front bumper, road rushing past)
   // · 9 Cinematic (automatic side / front / rear / drone
   // cuts while driving) · 10 Free orbit (mouse movement alone orbits the
-  // parked car). Mirror / Door / Rear / Top / Car stay in the list for
+  // parked car) · 12 Photo (the car freezes — mouse orbits, scroll
+  // zooms). Mirror / Door / Rear / Top / Car stay in the list for
   // Settings and setCarView, but C no longer cycles to them.
-  var CAR_VIEW_ORDER = [0, 8, 4, 1, 11, 9, 10];   // Chase, Close chase, Hood, Cockpit, Bumper, Cinematic, Free orbit
+  var CAR_VIEW_ORDER = [0, 8, 4, 1, 11, 9, 10, 12];   // Chase, Close chase, Hood, Cockpit, Bumper, Cinematic, Free orbit, Photo
   var carView = 0;
   var cinematicShot = 0, cinematicT = 0;   // cinematic camera: which shot, and how long until the next cut
   var canopyHiddenCar = null;   // the car whose glass canopy + roof are hidden in the Inside view (restored on any other view / exit)
@@ -6447,9 +6491,17 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     if (!G.started || G.over) return;
     camSnap = false;   // smooth blend: the camera glides to the new angle instead of snapping (Cockpit still snaps — its own branch sets snap, and entering the car snaps too)
     if (drivingCarView()) {
+      var leavingPhoto = carCtl.photo;
       carView = CAR_VIEW_ORDER[(CAR_VIEW_ORDER.indexOf(carView) + 1) % CAR_VIEW_ORDER.length];
+      carCtl.photo = carView === 12;
+      if (carCtl.photo) {   // PHOTO mode (Set 3 CameraRig Photo): freeze the car, orbit with the mouse, scroll to zoom
+        carCtl.photoYaw = camYaw; carCtl.photoPitch = 0.28; carCtl.photoDist = 7;
+        if (typeof brakeSrc !== "undefined" && brakeSrc) { try { brakeSrc.stop(); } catch (e) {} brakeSrc = null; }
+        if (typeof engineGain !== "undefined" && engineGain) engineGain.gain.value = 0;
+        if (typeof driveWindK !== "undefined") driveWindK = 0;
+      }
       el("view-name").textContent = CAR_VIEWS[carView];
-      toast(CAR_VIEWS[carView].toUpperCase(), "Press C or tap CAMERA to change angle");
+      toast(CAR_VIEWS[carView].toUpperCase(), carCtl.photo ? "The car is frozen — move the mouse to orbit · scroll to zoom · C to leave" : leavingPhoto ? "Back to driving — C to change angle" : "Press C or tap CAMERA to change angle");
     } else {
       camView = (camView + 1) % CAM_VIEWS.length;
       el("view-name").textContent = CAM_VIEWS[camView];
@@ -6477,7 +6529,18 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   // Headlights start on AUTO (the existing Day/Night behaviour: off in
   // daylight, low beam at night); H then cycles low -> high -> off -> low,
   // and N toggles high beam. G.headMode: -1 auto, 0 off, 1 low, 2 high.
-  var carCtl = { indL: false, indR: false, haz: false, blinkT: 0, blinkOn: false, indAge: 0, indTurned: false, indStraightT: 0, manual: false, gearSel: 0 };
+  var carCtl = { indL: false, indR: false, haz: false, blinkT: 0, blinkOn: false, indAge: 0, indTurned: false, indStraightT: 0, manual: false, gearSel: 0,
+    nitro: 1, nitroOn: false, doorsOpen: false, doorT: 0, paintIdx: 0, rimIdx: 0, photo: false, photoYaw: 0, photoPitch: 0.28, photoDist: 7, tcs: false, absOn: false, lookBack: false };
+  // Best-of-3 Unity port (2026-12-14): paint presets with a pearlescent
+  // flake look (Set 3 CarCustomizer) and two rim styles (Set 2/3 wheel
+  // swap). Paint 0 is the gunmetal pearl the car already wears.
+  var PAINTS = [
+    { name: "GUNMETAL PEARL", color: 0x23262b, rough: 0.18, flake: 0.5 },
+    { name: "PEARL WHITE", color: 0xe9eaec, rough: 0.22, flake: 0.35 },
+    { name: "ROSSO RED", color: 0x8f1016, rough: 0.16, flake: 0.4 },
+    { name: "AZURE BLUE", color: 0x1c4d8f, rough: 0.18, flake: 0.45 }
+  ];
+  var RIMS = ["TWIN-SPOKE", "FIVE-SPOKE"];
   function gearLabel(gr) { return gr === -1 ? "R" : gr === 0 ? "N" : "D" + gr; }
   function setHeadMode(m) {
     G.headMode = m;
@@ -6551,6 +6614,49 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     beep(370, 0.38, "sawtooth", 0.09);
     beep(466, 0.38, "sawtooth", 0.09);
   }
+  // L — next paint (Set 3 CarCustomizer): recolour the body paint on both
+  // player cars; the pearlescent flake is the clearcoat + roughness per preset.
+  function cyclePaint() {
+    if (!drivingCarView()) return;
+    carCtl.paintIdx = (carCtl.paintIdx + 1) % PAINTS.length;
+    applyPaint(carCtl.paintIdx);
+    toast("PAINT — " + PAINTS[carCtl.paintIdx].name, "L cycles the paint · J swaps the wheels");
+    sndClick();
+  }
+  function applyPaint(idx) {
+    var p = PAINTS[idx];
+    [playerCar, startCar].forEach(function (pv) {
+      if (!pv || pv.kind !== "car") return;
+      var ud = pv.mesh.userData;
+      if (ud.paint) { ud.paint.color.setHex(p.color); ud.paint.roughness = p.rough; ud.paint.clearcoatRoughness = 0.05 + (1 - p.flake) * 0.08; }
+      if (ud.paintHi) { var hi = new THREE.Color(p.color); hi.multiplyScalar(1.45); ud.paintHi.color.copy(hi); }
+    });
+  }
+  // J — next wheels (Set 2/3 wheel swap): twin-spoke (all 10 spokes) or
+  // five-spoke (every other spoke hidden) on both player cars.
+  function cycleRims() {
+    if (!drivingCarView()) return;
+    carCtl.rimIdx = (carCtl.rimIdx + 1) % RIMS.length;
+    applyRims(carCtl.rimIdx);
+    toast("WHEELS — " + RIMS[carCtl.rimIdx], "J swaps the wheel style · L cycles the paint");
+    sndClick();
+  }
+  function applyRims(idx) {
+    [playerCar, startCar].forEach(function (pv) {
+      if (!pv || pv.kind !== "car") return;
+      pv.mesh.userData.wheels.forEach(function (w) {
+        (w.userData.spokes || []).forEach(function (sp) { sp.visible = (idx === 0 || sp.userData.kk === -1); });
+      });
+    });
+  }
+  // O — doors (Set 2 HypercarCockpit / Set 3 CarInteriorAnimator): both
+  // doors swing open on their front hinges; visual only, the car still drives.
+  function toggleDoors() {
+    if (!drivingCarView()) return;
+    carCtl.doorsOpen = !carCtl.doorsOpen;
+    toast(carCtl.doorsOpen ? "DOORS OPEN" : "DOORS CLOSED", "O opens / closes the doors");
+    sndClick();
+  }
   function setCamView(i) {
     camView = ((i % CAM_VIEWS.length) + CAM_VIEWS.length) % CAM_VIEWS.length;
     camSnap = true;
@@ -6559,6 +6665,8 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   function setCarView(i) {
     if (drivingCarView()) {
       carView = CAR_VIEW_ORDER.indexOf(i) >= 0 ? i : CAR_VIEW_ORDER[0];
+      carCtl.photo = carView === 12;
+      if (carCtl.photo) { carCtl.photoYaw = camYaw; carCtl.photoPitch = 0.28; carCtl.photoDist = 7; }
       camSnap = true;
       refreshViewLabel();
     } else {
@@ -6759,7 +6867,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     keys[e.code] = true;
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].indexOf(e.code) >= 0) e.preventDefault();
     if (e.code === "KeyE") tryInteract();
-    if ((e.code === "KeyC" || e.code === "KeyV") && !e.repeat) cycleCameraView();
+    if (e.code === "KeyC" && !e.repeat) cycleCameraView();   // V is look-back (hold) now, not a camera cycle
     if (e.code === "KeyR" && !e.repeat) resetCar();
     if (e.code === "KeyH" && !e.repeat) toggleHeadlights();
     // Premium hypercar keys — only while driving the car, never while typing
@@ -6772,6 +6880,9 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       else if (e.code === "Period") { if (drivingCarView()) e.preventDefault(); shiftGear(1); }
       else if (e.code === "Comma") { if (drivingCarView()) e.preventDefault(); shiftGear(-1); }
       else if (e.code === "KeyY") sndHorn();
+      else if (e.code === "KeyO") toggleDoors();
+      else if (e.code === "KeyL") cyclePaint();
+      else if (e.code === "KeyJ") cycleRims();
     }
     if (!G.started && (e.code === "Enter" || e.code === "Space")) startGame();
   });
@@ -6797,6 +6908,13 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   // this listener and never turns the view either.
   canvas.addEventListener("mousemove", function (e) {
     if (!G.started || G.over) { lastMX = null; lastMY = null; return; }
+    if (carCtl.photo && drivingCarView()) {   // PHOTO mode: the mouse orbits the frozen car (Set 3 CameraRig Photo)
+      if (lastMX !== null) {
+        carCtl.photoYaw += clamp(e.clientX - lastMX, -60, 60) * 0.006;
+        carCtl.photoPitch = clamp(carCtl.photoPitch + clamp(e.clientY - lastMY, -60, 60) * 0.004, -0.05, 1.2);
+      }
+      lastMX = e.clientX; lastMY = e.clientY; return;
+    }
     var lookOK = drivingCarView() ? (carView === 0 || carView === 1 || carView === 10) : (camView === 0 || camView === 4);
     if (dragging || !lookOK) { lastMX = e.clientX; lastMY = e.clientY; return; }
     if (lastMX === null) { lastMX = e.clientX; lastMY = e.clientY; return; }
@@ -6809,6 +6927,9 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     mouseHoldT = 2.5;   // a driven car's camera waits a moment before easing back behind the car
   });
   canvas.addEventListener("mouseleave", function () { lastMX = null; lastMY = null; });
+  canvas.addEventListener("wheel", function (e) {   // PHOTO mode zoom: scroll to move closer / further (Set 3 CameraRig Photo)
+    if (carCtl.photo && drivingCarView()) { e.preventDefault(); carCtl.photoDist = clamp(carCtl.photoDist + (e.deltaY > 0 ? 0.7 : -0.7), 2.5, 15); }
+  }, { passive: false });
   canvas.addEventListener("touchstart", function (e) { e.preventDefault(); }, { passive: false });
   canvas.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
 
@@ -6873,6 +6994,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       if (revGain) revGain.gain.value = 0; revSm = 0;
       if (v.mesh.userData.driver) v.mesh.userData.driver.visible = false;
       clearIndicators(v);   // indicators/hazards off when you get out
+      carCtl.photo = false;   // leaving the car ends Photo mode
       sndClick();
     } else {
       var best = null, bestD = 4.2;
@@ -7172,9 +7294,17 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   // with G + . / ,), handbrake drifting with a real slide, and downforce
   // that plants the car as speed rises. No nitro, no damage.
   var GEAR_TOPS = [0, 0.2, 0.36, 0.52, 0.68, 0.84, 1.0];   // top of each gear (1..6) as a fraction of top speed
-  function torqueAt(rpm01) {   // engine torque curve: weak at idle, strongest mid-range, fading at the redline
+  function torqueAt(rpm01) {   // engine torque curve (Set 3 SupercarController, Nm): 350 at idle, 650 mid-low, 800 peak mid-range, 760 near redline, 600 at the redline — weak at idle, strongest mid-range, fading at the top
+    var pts = [[0.10, 350], [0.35, 650], [0.60, 800], [0.85, 760], [1.00, 600]];
     var r = clamp(rpm01, 0, 1);
-    return 0.55 + 0.45 * Math.sin(Math.PI * (0.15 + 0.7 * r));
+    if (r <= pts[0][0]) return pts[0][1] / 800;
+    for (var i = 1; i < pts.length; i++) {
+      if (r <= pts[i][0]) {
+        var t = (r - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]);
+        return (pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t) / 800;
+      }
+    }
+    return pts[pts.length - 1][1] / 800;
   }
   // ---------- Tyre smoke + skid marks (Unity Phase 1 port) ----------
   // Small pools, reused every frame: smoke sprites that puff from the
@@ -7264,7 +7394,17 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     var inp = isPlayer ? inputAxis() : { x: 0, z: 0 };
     var throttle = inp.z, steerIn = -inp.x;
     var handbrake = isPlayer && keys["Space"];
-    var maxF = v.topSpeed, maxR = -9;
+    // NITRO (Set 1/2/3 — best of all three: Set 3's hold-to-boost, 1.4x
+    // torque, drain while held, regen when off). Hold LeftShift while
+    // driving; the tank refills when you let go. Never touches the handbrake.
+    var nitroHeld = !!(isPlayer && v.kind === "car" && (keys["ShiftLeft"] || keys["ShiftRight"]));
+    if (isPlayer && v.kind === "car") {
+      carCtl.nitro = clamp(carCtl.nitro + ((nitroHeld && carCtl.nitro > 0.02 && throttle > 0.1 && (v.gear == null || v.gear > 0)) ? -0.25 : 0.08) * dt, 0, 1);
+    }
+    var nitroActive = !!(nitroHeld && carCtl.nitro > 0.02 && throttle > 0.1 && (v.gear == null || v.gear > 0) && v.kind === "car" && isPlayer);
+    carCtl.nitroOn = nitroActive;
+    var nitroMul = nitroActive ? 1.4 : 1;   // Set 3 nitroTorqueMultiplier
+    var maxF = v.topSpeed * (nitroActive ? 1.15 : 1), maxR = -9;   // nitro also stretches the top speed a little
     // --- gearbox: automatic picks the gear from road speed; manual (G)
     // keeps the gear the driver selected with . / , (R, N, D1-D6).
     // RPM sits inside the current gear's band either way. ---
@@ -7287,10 +7427,25 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       }
     }
     v.gear = gear; v.rpm01 = rpm01; v.manualBox = manualBox;
+    // ABS (Set 3): hard braking at speed pulses the brakes instead of
+    // locking them, so the car keeps steering while it stops.
+    var absActive = !!(throttle < 0 && v.speed > 15 && !handbrake && v.kind === "car");
+    carCtl.absOn = absActive;
+    var absPulse = absActive ? 0.8 + 0.2 * Math.sin(performance.now() / 1000 * 70) : 1;
+    var brakeDec = (v.speed > 0.5 ? 20 : 0) * absPulse;
     if (isPlayer && !manualBox && gear !== prevGear && gear > 0 && prevGear > 0) { v.shiftT = 0.14; beep(1180, 0.05, "square", 0.045); }   // gear-shift blip on the automatic upshift (manual shifts blip in shiftGear)
     if (v.shiftT > 0) v.shiftT -= dt;
     var drifting = !!(v.kind === "car" && handbrake && Math.abs(v.speed) > 6);
     v.drifting = drifting;
+    // TCS (Set 3 traction control): when the driven wheels slip — hard
+    // launch, or power-on while the tail is sliding — the engine torque
+    // is cut back instead of spinning the wheels.
+    var tcsCut = 1;
+    if (isPlayer && v.kind === "car" && throttle > 0) {
+      var spd0 = Math.abs(v.speed);
+      var slip = (drifting ? 0.5 : 0) + (Math.abs(v.steerVis) > 0.3 && spd0 < 12 ? 0.4 : 0) + (spd0 < 6 ? 0.3 : 0);
+      if (slip > 0) { tcsCut = 1 - Math.min(0.5, slip * 0.8); carCtl.tcs = true; } else carCtl.tcs = false;
+    } else if (isPlayer) carCtl.tcs = false;
     // --- engine: the torque curve drives the acceleration, so the car
     // pulls hardest mid-gear and the pull fades near the top of each gear ---
     if (manualBox && gear > 0) {
@@ -7299,21 +7454,21 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       // into a gear that is too low for the speed). S brakes to a stop —
       // it does not reverse in a forward gear; select N/R for that.
       var gearCap = maxF * GEAR_TOPS[gear];
-      if (throttle > 0 && v.speed < gearCap) v.speed += v.accel * torqueAt(rpm01) * (1.18 - 0.07 * gear) * dt * (1 - Math.max(v.speed, 0) / (maxF * 1.25));
-      else if (throttle < 0) v.speed -= (v.speed > 0.5 ? 20 : 0) * dt;
-      else v.speed -= v.speed * 0.55 * dt;
+      if (throttle > 0 && v.speed < gearCap) v.speed += v.accel * torqueAt(rpm01) * (1.18 - 0.07 * gear) * nitroMul * tcsCut * dt * (1 - Math.max(v.speed, 0) / (maxF * 1.25));
+      else if (throttle < 0) v.speed -= brakeDec * dt;
+      else v.speed -= (v.speed * 0.55 + Math.sign(v.speed) * 1.0 + v.speed * Math.abs(v.speed) * 0.004) * dt;   // engine braking (Set 3) + aero drag growing with speed
       if (v.speed > gearCap) v.speed -= (v.speed - gearCap) * 1.8 * dt;
       if (throttle < 0 && v.speed < 0) v.speed = Math.min(0, v.speed + 8 * dt);
     } else if (manualBox && gear === 0) {
-      if (throttle < 0) v.speed -= (v.speed > 0.5 ? 20 : 0) * dt;   // neutral: S only brakes, W only revs
-      else v.speed -= v.speed * 0.55 * dt;
+      if (throttle < 0) v.speed -= brakeDec * dt;   // neutral: S only brakes, W only revs
+      else v.speed -= (v.speed * 0.55 + Math.sign(v.speed) * 1.0 + v.speed * Math.abs(v.speed) * 0.004) * dt;   // engine braking (Set 3) + aero drag growing with speed
       if (throttle < 0 && v.speed < 0) v.speed = Math.min(0, v.speed + 8 * dt);
     } else if (manualBox && gear === -1) {
       if (throttle !== 0) v.speed -= 8 * dt;                          // reverse gear: W or S drives backwards
       else v.speed -= v.speed * 0.8 * dt;
-    } else if (throttle > 0) v.speed += v.accel * torqueAt(rpm01) * dt * (1 - Math.max(v.speed, 0) / (maxF * 1.25));
-    else if (throttle < 0) v.speed -= (v.speed > 0.5 ? 20 : 8) * dt;
-    else v.speed -= v.speed * 0.55 * dt;                    // engine drag
+    } else if (throttle > 0) v.speed += v.accel * torqueAt(rpm01) * nitroMul * tcsCut * dt * (1 - Math.max(v.speed, 0) / (maxF * 1.25));
+    else if (throttle < 0) v.speed -= (v.speed > 0.5 ? brakeDec : 8) * dt;
+    else v.speed -= (v.speed * 0.55 + Math.sign(v.speed) * 1.0 + v.speed * Math.abs(v.speed) * 0.004) * dt;   // engine braking (Set 3) + aero drag growing with speed                    // engine drag
     if (handbrake) {   // handbrake: separate from the foot brake — it locks the rear wheels, so on top of the
                        // proportional drag it bites with a constant force and brings the car to a hard, sharp stop
       v.speed -= v.speed * 2.4 * dt;
@@ -7328,7 +7483,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     var spdAbs = Math.abs(v.speed);
     var spdF = clamp(spdAbs / maxF, 0, 1);
     var downforce = 1 + spdF * spdF * 0.9;   // aero load: more grip, less roll as speed rises
-    var steerMax = v.kind === "bike" ? 0.62 : 0.56 * (1 - 0.42 * spdF);
+    var steerMax = v.kind === "bike" ? 0.62 : lerp(0.56, 0.105, clamp(Math.abs(v.speed) * 3.6 / 220, 0, 1));   // Set 3 speed-sensitive steering: 32 deg slow, 6 deg at 220 km/h
     var targetSteer = steerIn * steerMax * (handbrake ? 1.5 : 1);
     v.steerVis = lerp(v.steerVis, targetSteer, 1 - Math.pow(0.000001, dt));
     // Visible front-wheel steering: follows the steering input directly —
@@ -7336,7 +7491,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     // full input, full lock) and smooth both ways, easing back to straight
     // ahead when the input is released. Full lock is a big, clearly
     // visible ~36 degrees.
-    var wheelMax = v.kind === "bike" ? 0.55 : 0.62 * (1 - 0.35 * spdF);
+    var wheelMax = v.kind === "bike" ? 0.55 : lerp(0.62, 0.12, clamp(Math.abs(v.speed) * 3.6 / 220, 0, 1));
     var wheelTarget = steerIn * wheelMax * (handbrake ? 1.1 : 1);
     if (v.wheelVis == null) v.wheelVis = 0;
     v.wheelVis = lerp(v.wheelVis, wheelTarget, 1 - Math.pow(0.0000005, dt));
@@ -7371,7 +7526,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       var pitchT = clamp(-accelNow * 0.0028, -0.035, 0.05);
       v.pitch = lerp(v.pitch || 0, pitchT, 1 - Math.pow(0.001, dt));
       v.mesh.rotation.x = v.pitch;
-      v.mesh.rotation.z = -v.steerVis * (0.03 + spdF2 * 0.055) / downforce * clamp(Math.abs(v.speed) / 10, 0, 1);
+      v.mesh.rotation.z = -v.steerVis * (0.03 + spdF2 * 0.04) / downforce * clamp(Math.abs(v.speed) / 10, 0, 1);   // anti-roll bars (Set 3): stiffer body, less roll in corners
     } else {
       v.mesh.rotation.z = -v.steerVis * clamp(Math.abs(v.speed) / 22, 0, 1) * 0.5;
     }
@@ -7394,7 +7549,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
         w.rotation.y = wv * (inner ? 1.12 : 0.9);
       }
     });
-    if (v.mesh.userData.steerWheel) v.mesh.userData.steerWheel.rotation.z = -wv * 2.6;
+    if (v.mesh.userData.steerWheel) v.mesh.userData.steerWheel.rotation.z = -wv * 4.712;   // 540 deg lock-to-lock (Set 3 CarInteriorAnimator)
     // the driver (Inside view): visible only while the player sits in
     // this car in the Inside camera. His left hand rides the steering
     // wheel — the forearm is re-aimed every frame from the fixed elbow
@@ -7422,6 +7577,13 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
                                 : (throttle > 0 ? -0.09 : (throttle < 0 && v.speed <= 0.5 ? 0.12 : 0));
         udd.gearLever.rotation.x = lerp(udd.gearLever.rotation.x, gearT, 1 - Math.pow(0.001, dt));
       }
+    }
+    // doors (O): swing open/closed on their front hinges, about 0.6 s, smooth
+    if (udd.doorL && udd.doorR) {
+      var doorTgt = carCtl.doorsOpen ? 1 : 0;
+      carCtl.doorT = clamp(carCtl.doorT + (doorTgt - carCtl.doorT) * Math.min(1, dt * 5), 0, 1);
+      var doorE = carCtl.doorT * carCtl.doorT * (3 - 2 * carCtl.doorT);
+      udd.doorL.rotation.y = doorE * 0.96; udd.doorR.rotation.y = -doorE * 0.96;   // 55 deg open
     }
     // lights + instruments that react to driving: brake bar flares when
     // braking, indicators blink on the turning side, the exhaust cores
@@ -7463,7 +7625,8 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
         if (ud.indR) ud.indR.emissiveIntensity = 0;
       }
       var rpmF = clamp(v.rpm01 == null ? Math.abs(v.speed) / v.topSpeed : v.rpm01, 0, 1);
-      if (ud.exh) ud.exh.emissiveIntensity = 0.25 + rpmF * 1.5 + (throttle > 0 ? Math.random() * 0.25 : 0);
+      if (ud.exh) ud.exh.emissiveIntensity = 0.25 + rpmF * 1.5 + (throttle > 0 ? Math.random() * 0.25 : 0) + (nitroActive ? 2.0 : 0);
+      if (ud.flames) ud.flames.forEach(function (fl) { fl.visible = !!(nitroActive && throttle > 0); if (fl.visible) fl.scale.set(1, 1, 0.8 + Math.random() * 0.5); });   // nitro exhaust flames
       var rm2 = revMats();
       var lit = Math.round(rpmF * 8);
       for (var rj = 0; rj < 8; rj++) rm2[rj].emissiveIntensity = rj < lit ? 2.4 : 0.12;
@@ -7478,7 +7641,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       // wind rises with road speed on top of the weather wind
       var rpmG = v.gear === -1 ? clamp(Math.abs(v.speed) / 9, 0.15, 0.95) : (v.gear === 0 ? 0.12 : (v.rpm01 || 0.3));
       var shiftDip = v.shiftT > 0 ? 0.72 : 1;
-      engineOsc.frequency.value = (52 + rpmG * 175 + ((v.gear > 0 ? v.gear - 1 : 0) * 14)) * shiftDip;
+      engineOsc.frequency.value = (52 + rpmG * 175 + ((v.gear > 0 ? v.gear - 1 : 0) * 14)) * shiftDip * (nitroActive ? 1.12 : 1);
       engineGain.gain.value = soundOn ? 0.028 + rpmG * 0.05 : 0;
       driveWindK = soundOn ? clamp(Math.abs(v.speed) / v.topSpeed, 0, 1) : 0;   // road-speed wind, mixed into the wind bed in updateWindAndLeaves
       // HANDBRAKE is silent: the old skid oscillator (square tone
@@ -7545,6 +7708,10 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       if (gearEl) gearEl.textContent = gearLabel(v.gear == null ? 0 : v.gear);
       if (gearModeEl) gearModeEl.textContent = v.manualBox ? "MANUAL" : "AUTO";
       if (rpmEl) rpmEl.textContent = Math.round(900 + (v.rpm01 || 0.12) * 7300);
+      if (rpmFillEl) rpmFillEl.style.width = Math.round(clamp(v.rpm01 || 0.12, 0, 1) * 100) + "%";
+      if (nitroFillEl) nitroFillEl.style.width = Math.round(carCtl.nitro * 100) + "%";
+      if (tcsEl) tcsEl.className = carCtl.tcs ? "on" : "";
+      if (absEl) absEl.className = carCtl.absOn ? "on" : "";
       if (indLeftEl) indLeftEl.className = (carCtl.indL || carCtl.haz) && carCtl.blinkOn ? "ind-on" : "";
       if (indRightEl) indRightEl.className = (carCtl.indR || carCtl.haz) && carCtl.blinkOn ? "ind-on" : "";
     }
@@ -7924,10 +8091,14 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       tx = focus.x + lfx * fwdOff + rx * sideOff; ty = eyeY; tz = focus.z + lfz * fwdOff + rz * sideOff;
       var lookPitch = (0.32 - camPitch) * 3;
       lx = tx + lfx * 10; ly = eyeY + lookPitch; lz = tz + lfz * 10;
+    } else if (carMode && view === 12) {   // PHOTO — the car is frozen; the mouse orbits it and the scroll wheel zooms (Set 3 CameraRig Photo)
+      var py = carCtl.photoYaw, pp = carCtl.photoPitch, pd = carCtl.photoDist;
+      tx = focus.x + Math.sin(py) * Math.cos(pp) * pd; tz = focus.z + Math.cos(py) * Math.cos(pp) * pd; ty = focusY + 0.6 + Math.sin(pp) * pd;
+      lx = focus.x; ly = focusY + 0.6; lz = focus.z;
     } else {                     // FOLLOW view — behind, drag to orbit
       var back, height;
       if (isCar) {
-        if (!dragging && mouseHoldT <= 0 && Math.abs(pendLookYaw) < 0.001 && !reducedMotion) camYaw = angLerp(camYaw, v.heading + Math.PI, 1 - Math.pow(0.02, dt));
+        if (!dragging && mouseHoldT <= 0 && Math.abs(pendLookYaw) < 0.001 && !reducedMotion) camYaw = angLerp(camYaw, (v.drifting && v.moveHeading != null ? v.moveHeading : v.heading) + Math.PI, 1 - Math.pow(0.02, dt));   // drift lean (Set 3): the chase camera follows the direction of travel, not just the nose
         back = 8.6 + Math.abs(v.speed) * 0.1;
         height = 3.6;
       } else if (G.inside) { back = 4.6; height = 2.1; }
@@ -7936,6 +8107,16 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       tz = focus.z + Math.cos(camYaw) * Math.cos(camPitch) * back;
       ty = focusY + Math.sin(camPitch) * back + height * 0.4;
       lx = focus.x; ly = focusY + 1.7; lz = focus.z;
+    }
+    // LOOK-BACK (Set 3 — V held): in the car, the view swings round to
+    // look behind. Chase / Close chase mirror camera + look point across
+    // the car; the fixed mounts (Hood, Cockpit, Bumper) keep their spot
+    // and only turn the look point round.
+    var lookBack = !!(carMode && keys["KeyV"] && !(document.activeElement && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA")));
+    carCtl.lookBack = lookBack;
+    if (lookBack) {
+      if (view === 0 || view === 8) { tx = 2 * focus.x - tx; tz = 2 * focus.z - tz; lx = 2 * focus.x - lx; lz = 2 * focus.z - lz; }
+      else if (view === 4 || view === 1 || view === 11) { lx = 2 * focus.x - lx; lz = 2 * focus.z - lz; }
     }
     // Outdoors, never park the camera inside a building: shorten the line
     // from the hero to the wanted spot when a facade blocks it. If the only
@@ -7972,12 +8153,26 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       camPos.x += rand(-1, 1) * G.shaken * 0.7;
       camPos.y += rand(-1, 1) * G.shaken * 0.5;
     }
+    // speed shake (Set 3 CameraRig): a fine tremble that grows past 40%
+    // of top speed, stronger with the nitro on — Photo stays still.
+    if (carMode && view !== 12) {
+      var spdF3 = clamp(Math.abs(v.speed) / v.topSpeed, 0, 1);
+      var shAmp = (spdF3 > 0.4 ? 0.012 * (spdF3 - 0.4) / 0.6 : 0) + (carCtl.nitroOn ? 0.03 : 0);
+      if (shAmp > 0) {
+        var nt = performance.now() / 1000 * 22;
+        camPos.x += (Math.sin(nt) * 0.5 + Math.sin(nt * 0.37) * 0.5) * shAmp * 2;
+        camPos.y += (Math.sin(nt * 1.3 + 1.7) * 0.5 + Math.sin(nt * 0.61) * 0.5) * shAmp * 2;
+      }
+    }
     camera.position.copy(camPos);
     if (isTopView) camera.up.set(0, 0, -1); else camera.up.set(0, 1, 0);
     camera.lookAt(camLook.x, camLook.y, camLook.z);
-    // speed FOV: the view widens from 65 at rest to 80 at top speed in
-    // the car, so speed reads on screen; on foot it stays at 62
-    var wantFov = isCar ? 65 + 15 * clamp(Math.abs(v.speed) / v.topSpeed, 0, 1) : 62;
+    // per-mode base FOV (Set 3 CameraRig): Chase 65, Close 66, Hood 72,
+    // Cockpit 75, Bumper 80, Cinematic 55, Orbit 55, Photo 45 — plus speed
+    // widening and +8 while the nitro is firing
+    var baseFov = { 0: 65, 8: 66, 4: 72, 1: 75, 11: 80, 9: 55, 10: 55, 12: 45 }[view] || 65;
+    var wantFov = isCar ? Math.min(90, baseFov + 15 * clamp(Math.abs(v.speed) / v.topSpeed, 0, 1) + (carCtl.nitroOn ? 8 : 0)) : 62;
+    if (carMode && view === 12) wantFov = 45;   // Photo stays at 45
     camera.fov = lerp(camera.fov, wantFov, 1 - Math.pow(0.01, dt));
     if (Math.abs(camera.fov - (camera._lastFov || 0)) > 0.05) { camera.updateProjectionMatrix(); camera._lastFov = camera.fov; }
   }
@@ -8154,7 +8349,10 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
 
       G.crimeCooldown = Math.max(0, G.crimeCooldown - dt);
       if (G.mode === "foot") updateHero(dt);
-      else if (G.drivingVehicle) updateVehicle(G.drivingVehicle, dt, true);
+      else if (G.drivingVehicle) {
+        if (carCtl.photo && drivingCarView()) { /* PHOTO mode: the car is frozen — no physics, no sound updates, the HUD keeps its last values */ }
+        else updateVehicle(G.drivingVehicle, dt, true);
+      }
       updateTyreFx(dt);
       // parked player vehicles still settle
       playerVehicles.forEach(function (v) { if (v !== G.drivingVehicle) { v.speed = 0; } });
