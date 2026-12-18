@@ -6,6 +6,8 @@ optional: sign up / log in with email + password on the start screen to
 save your cash, respect, completed jobs and profile forever to your
 own Firebase account (Firestore); signed-out play is unchanged.
 
+- Opening screen: animated halo ring background (breathing glow, rotating colours, film grain) behind the title and account card; it stops once the game starts.
+
 ## Play it
 
 - Render (public link): https://neon-bay.onrender.com
