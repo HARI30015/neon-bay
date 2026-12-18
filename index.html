@@ -907,7 +907,7 @@
       <div class="control-row"><span class="control-keys"><b>V</b></span><span>Look back in the car: hold V to look behind you</span></div>
       <div class="control-row"><span class="control-keys"><b>O</b></span><span>Doors in the car: O opens / closes both doors</span></div>
       <div class="control-row"><span class="control-keys"><b>L</b><b>J</b></span><span>Paint and wheels in the car: L cycles the paint (gunmetal pearl, white, red, blue) · J swaps the wheel style</span></div>
-      <div class="control-row"><span class="control-keys"><b>Mouse</b></span><span>— move to look around (no click)</span></div>
+      <div class="control-row"><span class="control-keys"><b>Mouse</b></span><span>— move to look around: the screen is attached to the mouse, turning exactly with it, same speed up/down as left/right (no click)</span></div>
       <div class="control-row"><span class="control-keys"><b>M</b></span><span>Map</span></div>
       <div class="control-row"><span class="control-keys"><b>P</b></span><span>Profile</span></div>
       <div class="control-row"><span class="control-keys"><b>B</b></span><span>Backpack</span></div>
@@ -6449,13 +6449,15 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   var keys = {};
   var touchState = { fwd: false, back: false, left: false, right: false };
   var camYaw = 0, camPitch = 0.32, dragging = false, lastPX = 0, lastPY = 0;
-  // Mouse-look (no click, no drag, no pointer lock): plain mouse movement
-  // over the game canvas feeds pending yaw/pitch deltas, which the camera
-  // update drains a smooth fraction of each frame — so the view glides
-  // instead of jumping. Only the Follow and First-person views use it;
-  // the fixed Top / Side / Front views keep their angles untouched.
-  var pendLookYaw = 0, pendLookPitch = 0, lastMX = null, lastMY = null, mouseHoldT = 0;
-  var LOOK_YAW_SENS = 0.006, LOOK_PITCH_SENS = 0.0023;
+  // Mouse-look (no click, no drag, no pointer lock): the screen is
+  // attached to the mouse. Plain mouse movement over the game canvas
+  // turns the view in the same event — no smoothing, no easing, no lag
+  // between hand and screen — at ONE sensitivity for both axes, so
+  // looking up/down moves exactly as fast as looking left/right.
+  // Only the Follow and First-person views use it; the fixed Top /
+  // Side / Front views keep their angles untouched.
+  var lastMX = null, lastMY = null, mouseHoldT = 0;
+  var LOOK_SENS = 0.005;   // radians per mouse pixel, yaw AND pitch alike
   // Camera angles on foot: 0 follow (behind) · 1 front (facing the hero) ·
   // 2 top-down · 3 side · 4 person's view (through the hero's own eyes,
   // turned by moving the mouse — no click)
@@ -6894,13 +6896,15 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   });
   window.addEventListener("pointermove", function (e) {
     if (!dragging || !G.started) return;
-    camYaw -= (e.clientX - lastPX) * 0.01;
-    camPitch = clamp(camPitch + (e.clientY - lastPY) * 0.004, 0.08, 1.1);
+    camYaw -= (e.clientX - lastPX) * LOOK_SENS;
+    camPitch = clamp(camPitch + (e.clientY - lastPY) * LOOK_SENS, 0.08, 1.1);
     lastPX = e.clientX; lastPY = e.clientY;
   });
   window.addEventListener("pointerup", function () { dragging = false; });
-  // Mouse-look by movement alone: moving the mouse over the canvas turns
-  // the view left/right and tilts it up/down a little. No button is ever
+  // Mouse-look by movement alone: the moment the mouse is over the
+  // canvas the screen is attached to it — moving the mouse turns the
+  // view left/right and tilts it up/down by exactly the same amount,
+  // applied immediately in this event (1:1, no lag). No button is ever
   // pressed, nothing gets clicked, and the player does not move — only
   // the camera. While dragging (the old orbit) this stays out of the way,
   // and in the fixed Top / Side / Front views it does nothing at all.
@@ -6918,14 +6922,17 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     var lookOK = drivingCarView() ? (carView === 0 || carView === 1 || carView === 10) : (camView === 0 || camView === 4);
     if (dragging || !lookOK) { lastMX = e.clientX; lastMY = e.clientY; return; }
     if (lastMX === null) { lastMX = e.clientX; lastMY = e.clientY; return; }
-    var dx = clamp(e.clientX - lastMX, -60, 60);
-    var dy = clamp(e.clientY - lastMY, -60, 60);
+    var dx = e.clientX - lastMX;
+    var dy = e.clientY - lastMY;
     lastMX = e.clientX; lastMY = e.clientY;
     if (dx === 0 && dy === 0) return;
-    pendLookYaw += dx * LOOK_YAW_SENS;
-    pendLookPitch += dy * LOOK_PITCH_SENS;
+    camYaw -= dx * LOOK_SENS;
+    camPitch = clamp(camPitch + dy * LOOK_SENS, 0.08, 1.1);
     mouseHoldT = 2.5;   // a driven car's camera waits a moment before easing back behind the car
   });
+  // Re-entering the canvas (from a panel or outside the window) re-seeds
+  // the mouse position, so the first movement never jumps the view.
+  canvas.addEventListener("mouseenter", function () { lastMX = null; lastMY = null; });
   canvas.addEventListener("mouseleave", function () { lastMX = null; lastMY = null; });
   canvas.addEventListener("wheel", function (e) {   // PHOTO mode zoom: scroll to move closer / further (Set 3 CameraRig Photo)
     if (carCtl.photo && drivingCarView()) { e.preventDefault(); carCtl.photoDist = clamp(carCtl.photoDist + (e.deltaY > 0 ? 0.7 : -0.7), 2.5, 15); }
@@ -7966,24 +7973,10 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       if (canopyHiddenCar) { var nu = canopyHiddenCar.userData; if (nu.canopyGlass) nu.canopyGlass.visible = false; if (nu.canopyRoof) nu.canopyRoof.visible = false; }
     }
     var snapNow = camSnap; camSnap = false;
-    // Mouse-look: drain the pending movement deltas smoothly (a fraction
-    // each frame), only in the views that use them. Pitch stays inside
-    // the same clamp as the drag orbit, so the view can tilt but can
-    // never flip upside down.
-    if (carMode ? (view === 0 || view === 1 || view === 10) : (view === 0 || view === 4)) {
-      var smL = reducedMotion ? 1 : 1 - Math.pow(0.000005, dt);
-      if (pendLookYaw !== 0) {
-        var ayL = pendLookYaw * smL;
-        camYaw -= ayL; pendLookYaw -= ayL;
-        if (Math.abs(pendLookYaw) < 0.00005) pendLookYaw = 0;
-      }
-      if (pendLookPitch !== 0) {
-        var apL = pendLookPitch * smL;
-        var npL = clamp(camPitch + apL, 0.08, 1.1);
-        if (npL === camPitch) pendLookPitch = 0;
-        else { camPitch = npL; pendLookPitch -= apL; if (Math.abs(pendLookPitch) < 0.00005) pendLookPitch = 0; }
-      }
-    } else { pendLookYaw = 0; pendLookPitch = 0; }
+    // Mouse-look needs no per-frame work: the mousemove handler applies
+    // movement to camYaw/camPitch immediately (attached 1:1, no lag).
+    // Pitch stays inside the 0.08..1.1 clamp, so the view can tilt but
+    // can never flip upside down.
     if (mouseHoldT > 0) mouseHoldT = Math.max(0, mouseHoldT - dt);
     // in first-person on foot the hero's own body would block the view
     if (!isCar) hero.visible = view !== 4;
@@ -8010,7 +8003,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       // none of the rays to wheel/cluster/nav/gear cross the torso box, and
       // the sight lines clear the seat backs (y 1.29+ at z -0.72, seat top
       // 1.16). Mouse-look still turns the view (look point follows camYaw).
-      if (snapNow) { camYaw = heading + Math.PI; pendLookYaw = 0; camPitch = 0.32; pendLookPitch = 0; }
+      if (snapNow) { camYaw = heading + Math.PI; camPitch = 0.32; }
       var ifx = -Math.sin(camYaw), ifz = -Math.cos(camYaw);   // view forward from the mouse yaw
       tx = focus.x - rx * 0.35 - fx * 1.50; ty = focusY + 1.55; tz = focus.z - rz * 0.35 - fz * 1.50;
       var iPitch = (0.32 - camPitch) * 3;
@@ -8058,7 +8051,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       else { tx = focus.x - fx * 9; tz = focus.z - fz * 9; ty = focusY + 13; }
       lx = focus.x; ly = focusY + 0.8; lz = focus.z;
     } else if (carMode && view === 10) {   // FREE ORBIT — mouse movement alone orbits the parked car (no click, no drag); the angle stays where the driver left it
-      if (snapNow) { camYaw = heading + Math.PI; camPitch = 0.32; pendLookYaw = 0; pendLookPitch = 0; }
+      if (snapNow) { camYaw = heading + Math.PI; camPitch = 0.32; }
       var orbR = 7.2;
       tx = focus.x + Math.sin(camYaw) * Math.cos(camPitch) * orbR;
       tz = focus.z + Math.cos(camYaw) * Math.cos(camPitch) * orbR;
@@ -8084,7 +8077,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       // look around while standing still. On the frame the view is
       // switched to, camYaw first lines up with where the hero / car
       // already faces, so entering first-person never jumps.
-      if (snapNow) { camYaw = heading + Math.PI; pendLookYaw = 0; }
+      if (snapNow) { camYaw = heading + Math.PI; }
       var eyeY = focusY + (isCar ? 1.12 : 1.68);
       var fwdOff = isCar ? 0.1 : 0.22, sideOff = isCar ? -0.35 : 0;
       var lfx = -Math.sin(camYaw), lfz = -Math.cos(camYaw);   // view forward from the mouse yaw
@@ -8098,7 +8091,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     } else {                     // FOLLOW view — behind, drag to orbit
       var back, height;
       if (isCar) {
-        if (!dragging && mouseHoldT <= 0 && Math.abs(pendLookYaw) < 0.001 && !reducedMotion) camYaw = angLerp(camYaw, (v.drifting && v.moveHeading != null ? v.moveHeading : v.heading) + Math.PI, 1 - Math.pow(0.02, dt));   // drift lean (Set 3): the chase camera follows the direction of travel, not just the nose
+        if (!dragging && mouseHoldT <= 0 && !reducedMotion) camYaw = angLerp(camYaw, (v.drifting && v.moveHeading != null ? v.moveHeading : v.heading) + Math.PI, 1 - Math.pow(0.02, dt));   // drift lean (Set 3): the chase camera follows the direction of travel, not just the nose
         back = 8.6 + Math.abs(v.speed) * 0.1;
         height = 3.6;
       } else if (G.inside) { back = 4.6; height = 2.1; }
@@ -9201,7 +9194,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     updateObjectiveIdle();
     updateHUD();
     camYaw = 0;
-    pendLookYaw = 0; pendLookPitch = 0; lastMX = null; lastMY = null; mouseHoldT = 0;
+    lastMX = null; lastMY = null; mouseHoldT = 0;
     camPos.set(heroState.pos.x, 4, heroState.pos.z + 9);
     toast("WELCOME TO NEON BAY", "Your bike is parked right here");
     sndClick();
@@ -9237,7 +9230,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
     el("end-screen").style.display = "none";
     refreshMarkers(); updateObjectiveIdle(); updateHUD();
     camYaw = 0;
-    pendLookYaw = 0; pendLookPitch = 0; lastMX = null; lastMY = null; mouseHoldT = 0;
+    lastMX = null; lastMY = null; mouseHoldT = 0;
     toast("BACK ON THE BEACHFRONT", "Three jobs waiting");
   }
   // ---------- Map, person profile & backpack ----------

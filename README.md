@@ -46,7 +46,7 @@ the "?" circle in the game — one tap hides the browser top bar and the
 taskbar, tap again or Esc to come out, and the icon changes.
 
 - WASD move · Shift run · Space jump
-- Mouse — move to look around (no click, no drag, no pointer lock)
+- Mouse — move to look around: the screen is attached to the mouse and turns exactly with it, same sensitivity up/down as left/right, no lag (no click, no drag, no pointer lock)
 - E enter / exit the supercar or the bike · in the supercar: WASD drive, S foot brake (hold to reverse), Space handbrake — separate from the foot brake, locks the rear wheels
 - E at a glowing building door — go inside · inside, E at the EXIT door — back out
 - C changes camera angle — on foot: Follow · Front · Top · Side · Person's view; in the supercar: Chase · Close chase · Hood · Cockpit · Bumper · Cinematic · Orbit · Photo (default Chase) — Cockpit looks forward over the driver's shoulder, so you see the man in the red shirt, his hands on the steering wheel and the gear knob, the gear stick, the live dashboard, the indicator stalks, the console controls and the road ahead. In Photo the car freezes — move the mouse to orbit it, scroll to zoom, C to leave
