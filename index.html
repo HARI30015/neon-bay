@@ -106,6 +106,18 @@
     padding: 8px 16px; font-size: 14px; display: none; white-space: nowrap;
   }
   #prompt b { color: var(--amber); }
+  /* FPS counter — small pill under the top-right button stack (SET / HELP /
+     FULL), clear of cash, wanted, speedometer and touch controls. */
+  #fps-counter {
+    position: absolute; right: 10px; top: calc(194px + env(safe-area-inset-top));
+    padding: 4px 10px; border-radius: 999px; pointer-events: none;
+    background: rgba(8,10,22,.72); border: 1px solid rgba(255,255,255,.22);
+    color: #c9f7ff; font-size: 11px; font-weight: 800; letter-spacing: .12em;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  @media (max-width: 919px) {
+    #fps-counter { top: calc(132px + env(safe-area-inset-top)); }
+  }
   /* Car controls — a small panel shown automatically while driving the
      car, hidden again on foot. Bottom-left on desktop, clear of the
      road view; on touch screens it stacks above the speedometer instead,
@@ -541,7 +553,7 @@
     #050507; }
   #halo-canvas { z-index: -3; display: block; }
   #halo-vignette { z-index: -2; background: radial-gradient(ellipse at 50% 46%, transparent 40%, rgba(0,0,0,.16) 68%, rgba(0,0,0,.62) 100%); }
-  #halo-grain { z-index: -1; opacity: .045; mix-blend-mode: screen;
+  #halo-grain { z-index: -1; opacity: .045;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.65'/%3E%3C/svg%3E"); }
   #start-screen .halo-eyebrow {
     margin: 0 0 14px; color: rgba(226,238,255,.72);
@@ -558,7 +570,11 @@
     font-size: clamp(12px, 1.4vw, 16px); letter-spacing: .2em; text-transform: uppercase;
   }
   #start-screen .auth-card {
-    background: rgba(9,11,24,.30); border: 1px solid rgba(208,224,255,.28);
+    /* No backdrop blur here: blurring the animating halo behind the card
+       every frame is expensive, especially on phones. A slightly deeper
+       glass tint keeps the same look and readability for free. */
+    background: rgba(9,11,24,.44); border: 1px solid rgba(208,224,255,.28);
+    backdrop-filter: none; -webkit-backdrop-filter: none;
     box-shadow: inset 0 0 18px rgba(115,211,255,.06), 0 18px 44px rgba(0,0,0,.45);
   }
   #start-screen .big-btn {
@@ -628,6 +644,7 @@
     <div class="car-help-row"><span class="control-keys"><b>E</b></span><span id="car-help-exit">Exit the car</span></div>
   </div>
   <div id="prompt" class="plate"></div>
+  <div id="fps-counter" aria-hidden="true">FPS --</div>
 </div>
 
 <div id="touch">
@@ -916,6 +933,14 @@
       <p class="set-note">Balanced is the standard. If the game stays slow, it steps the picture down by itself to keep things smooth — raise it back here any time.</p>
     </div>
     <div class="set-row">
+      <div class="set-label">FPS COUNTER<b>Frames per second + graphics level</b></div>
+      <div class="set-opts" id="set-fps">
+        <button class="set-opt" type="button" data-set="fps" data-val="on">FPS counter ON</button>
+        <button class="set-opt" type="button" data-set="fps" data-val="off">FPS counter OFF</button>
+      </div>
+      <p class="set-note">Shows the live frame rate and the current graphics level at the right edge, so you can compare Smooth / Balanced / High / Ultra on your own device.</p>
+    </div>
+    <div class="set-row">
       <div class="set-label">DAY / NIGHT<b>Daytime or night-time</b></div>
       <div class="set-opts" id="set-daynight">
         <button class="set-opt" type="button" data-set="daynight" data-val="day">Day — bright &amp; sunny</button>
@@ -965,6 +990,7 @@
       <div class="control-row"><span class="control-keys"><b>O</b></span><span>Doors in the car: O opens / closes both doors</span></div>
       <div class="control-row"><span class="control-keys"><b>L</b><b>J</b></span><span>Paint and wheels in the car: L cycles the paint (gunmetal pearl, white, red, blue) · J swaps the wheel style</span></div>
       <div class="control-row"><span class="control-keys"><b>Mouse</b></span><span>— move to look around: the screen is attached to the mouse, turning exactly with it, same speed up/down as left/right (no click)</span></div>
+      <div class="control-row"><span class="control-keys"><b>FPS</b></span><span>The small counter at the right edge shows the live frame rate and graphics level — turn it off in Settings (FPS COUNTER) if you don't want it</span></div>
       <div class="control-row"><span class="control-keys"><b>M</b></span><span>Map</span></div>
       <div class="control-row"><span class="control-keys"><b>P</b></span><span>Profile</span></div>
       <div class="control-row"><span class="control-keys"><b>B</b></span><span>Backpack</span></div>
@@ -1045,9 +1071,11 @@
   var ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
   if (!ctx) return;
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var W = 0, H = 0, raf = 0, start = performance.now(), px = 0, py = 0, stopped = false;
+  var W = 0, H = 0, dpr = 1, raf = 0, start = performance.now(), px = 0, py = 0;
+  var stopped = false, lastDraw = 0, resizeTimer = 0;
+  var sprite = null, spritePad = 0;   // pre-rendered ring bitmap + its half-size in CSS px
 
-  // Parse the palette once so the frame loop allocates nothing per stop.
+  // Parse the palette once so building the sprite allocates nothing per stop.
   var RGB = HALO_CONFIG.colors.map(function (hex) {
     return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
   });
@@ -1055,22 +1083,6 @@
   function screenVisible() {
     return !stopped && screen.style.display !== 'none';
   }
-  function resize() {
-    W = window.innerWidth; H = window.innerHeight;
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (reduced.matches && screenVisible()) draw(performance.now());
-  }
-  window.addEventListener('resize', resize, { passive: true });
-
-  window.addEventListener('pointermove', function (e) {
-    if (!screenVisible()) return;
-    px = (e.clientX / Math.max(1, W) - .5) * 2;
-    py = (e.clientY / Math.max(1, H) - .5) * 2;
-  }, { passive: true });
-
   function ringColor(t, rotation) {
     var n = RGB.length, p = (((t + rotation) % 1) + 1) % 1 * n;
     var i = Math.floor(p) % n, f = p - Math.floor(p);
@@ -1080,61 +1092,111 @@
                     Math.round(A[2] + (B[2] - A[2]) * f) + ')';
   }
 
+  /* The ring is painted ONCE into an offscreen bitmap (all three glow
+     layers, with their big shadow blurs). Each animation frame then only
+     draws that bitmap rotated (colour rotation), scaled (breathing) and
+     nudged (parallax) — no shadowBlur, no gradients, no arc strokes per
+     frame, which is what made the opening lag. Same colours, size, glow
+     and motion as before. */
+  function buildSprite() {
+    var r = Math.min(W, H) * HALO_CONFIG.radiusShortSide;
+    spritePad = r * 1.32;   // room for the wide bloom to fade out
+    var size = Math.max(2, Math.round(spritePad * 2 * dpr));
+    sprite = document.createElement('canvas');
+    sprite.width = size; sprite.height = size;
+    var c = sprite.getContext('2d');
+    if (!c) { sprite = null; return; }
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.translate(spritePad, spritePad);
+    // Soft inner bloom keeps the interior dark but not dead flat.
+    var inner = c.createRadialGradient(0, 0, r * .20, 0, 0, r * 1.08);
+    inner.addColorStop(0, 'rgba(46,26,89,.10)');
+    inner.addColorStop(.62, 'rgba(34,17,71,.055)');
+    inner.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = inner;
+    c.fillRect(-spritePad, -spritePad, spritePad * 2, spritePad * 2);
+    // Layer 1: wide bloom.
+    c.lineWidth = Math.max(14, r * .070); c.globalCompositeOperation = 'screen';
+    var wide = c.createLinearGradient(-r, -r, r, r);
+    wide.addColorStop(0, 'rgba(81,125,255,' + (.09 * HALO_CONFIG.outerGlow) + ')');
+    wide.addColorStop(.38, 'rgba(193,75,255,' + (.16 * HALO_CONFIG.outerGlow) + ')');
+    wide.addColorStop(.68, 'rgba(255,116,185,' + (.11 * HALO_CONFIG.outerGlow) + ')');
+    wide.addColorStop(1, 'rgba(94,223,255,' + (.12 * HALO_CONFIG.outerGlow) + ')');
+    c.strokeStyle = wide; c.shadowBlur = r * .19;
+    c.shadowColor = 'rgba(133,92,255,' + (.34 * HALO_CONFIG.outerGlow) + ')';
+    c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.stroke();
+    // Layer 2: medium colored glow.
+    c.lineWidth = Math.max(5, r * .026); c.shadowBlur = r * .075;
+    var mid = c.createLinearGradient(-r, r, r, -r);
+    for (var i = 0; i <= 12; i++) mid.addColorStop(i / 12, ringColor(i / 12, 0));
+    c.strokeStyle = mid;
+    c.shadowColor = 'rgba(144,117,255,' + (.66 * HALO_CONFIG.midGlow / 0.70) + ')';
+    c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.stroke();
+    // Layer 3: thin luminous core.
+    c.globalCompositeOperation = 'lighter';
+    c.lineWidth = Math.max(HALO_CONFIG.coreWidthPx, r * .0032); c.shadowBlur = r * .018;
+    c.shadowColor = 'rgba(235,228,255,.95)'; c.globalAlpha = HALO_CONFIG.coreAlpha;
+    var core = c.createLinearGradient(-r, -r, r, r);
+    for (var j = 0; j <= 16; j++) core.addColorStop(j / 16, ringColor(j / 16, 0));
+    c.strokeStyle = core; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.stroke();
+  }
+
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    buildSprite();
+    if (screenVisible()) draw(performance.now());
+  }
+  window.addEventListener('resize', function () {
+    // Rebuilding the sprite mid-drag would hitch; settle first, then rebuild.
+    // The old bitmap keeps drawing (scaled) in the meantime.
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(resize, 120);
+  }, { passive: true });
+
+  window.addEventListener('pointermove', function (e) {
+    if (!screenVisible()) return;
+    px = (e.clientX / Math.max(1, W) - .5) * 2;
+    py = (e.clientY / Math.max(1, H) - .5) * 2;
+  }, { passive: true });
+
   function draw(now) {
+    lastDraw = now;
     var still = reduced.matches;
     var t = still ? 0 : (now - start) / 1000;
     var breathe = still ? 1 : 1 + Math.sin(t / HALO_CONFIG.breatheSeconds * Math.PI * 2) * HALO_CONFIG.breatheScale;
     var rotation = still ? .10 : t / HALO_CONFIG.colorRotationSeconds;
     var pulse = still ? 1 : 1 + Math.sin(t / HALO_CONFIG.pulseSeconds * Math.PI * 2) * .055;
-    var short = Math.min(W, H), r = short * HALO_CONFIG.radiusShortSide * breathe;
+    var r = Math.min(W, H) * HALO_CONFIG.radiusShortSide;
     var cx = W * HALO_CONFIG.centerX + px * HALO_CONFIG.maxParallaxPx;
     var cy = H * HALO_CONFIG.centerY + py * HALO_CONFIG.maxParallaxPx;
     ctx.fillStyle = HALO_CONFIG.background; ctx.fillRect(0, 0, W, H);
-
-    // Soft inner bloom keeps the interior dark but not dead flat.
-    var inner = ctx.createRadialGradient(cx, cy, r * .20, cx, cy, r * 1.08);
-    inner.addColorStop(0, 'rgba(46,26,89,.10)');
-    inner.addColorStop(.62, 'rgba(34,17,71,.055)');
-    inner.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = inner; ctx.fillRect(0, 0, W, H);
-
-    ctx.save(); ctx.translate(cx, cy); ctx.scale(1, .94);
-    // Layer 1: wide bloom.
-    ctx.lineWidth = Math.max(14, r * .070); ctx.globalCompositeOperation = 'screen';
-    var wide = ctx.createLinearGradient(-r, -r, r, r);
-    wide.addColorStop(0, 'rgba(81,125,255,' + (.09 * HALO_CONFIG.outerGlow * pulse) + ')');
-    wide.addColorStop(.38, 'rgba(193,75,255,' + (.16 * HALO_CONFIG.outerGlow * pulse) + ')');
-    wide.addColorStop(.68, 'rgba(255,116,185,' + (.11 * HALO_CONFIG.outerGlow * pulse) + ')');
-    wide.addColorStop(1, 'rgba(94,223,255,' + (.12 * HALO_CONFIG.outerGlow * pulse) + ')');
-    ctx.strokeStyle = wide; ctx.shadowBlur = r * .19;
-    ctx.shadowColor = 'rgba(133,92,255,' + (.34 * HALO_CONFIG.outerGlow * pulse) + ')';
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
-    // Layer 2: medium colored glow.
-    ctx.lineWidth = Math.max(5, r * .026); ctx.shadowBlur = r * .075;
-    var mid = ctx.createLinearGradient(-r, r, r, -r);
-    for (var i = 0; i <= 12; i++) mid.addColorStop(i / 12, ringColor(i / 12, rotation));
-    ctx.strokeStyle = mid;
-    ctx.shadowColor = 'rgba(144,117,255,' + (.66 * HALO_CONFIG.midGlow / 0.70) + ')';
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
-    // Layer 3: thin luminous core.
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.lineWidth = Math.max(HALO_CONFIG.coreWidthPx, r * .0032); ctx.shadowBlur = r * .018;
-    ctx.shadowColor = 'rgba(235,228,255,.95)'; ctx.globalAlpha = HALO_CONFIG.coreAlpha;
-    var core = ctx.createLinearGradient(-r, -r, r, r);
-    for (var j = 0; j <= 16; j++) core.addColorStop(j / 16, ringColor(j / 16, rotation));
-    ctx.strokeStyle = core; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    if (!sprite) return;
+    var pad = spritePad * (r / (Math.min(W, H) * HALO_CONFIG.radiusShortSide)) * breathe;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1, .94);                          // the ring's slight vertical squash stays put…
+    ctx.rotate(rotation * Math.PI * 2);         // …while the colours travel around it
+    ctx.globalAlpha = Math.min(1, .9725 + (pulse - 1) * .5);   // gentle glow pulse
+    ctx.drawImage(sprite, -pad, -pad, pad * 2, pad * 2);
+    ctx.restore();
+    ctx.globalAlpha = 1;
   }
 
   function frame(now) {
     raf = 0;
     if (!screenVisible()) { stopped = true; return; }  // game started: stop for good
-    draw(now);
+    // The halo moves slowly (8 s breathing, 30 s colour rotation), so
+    // 30 fps is indistinguishable and halves the opening-screen cost.
+    if (reduced.matches || now - lastDraw >= 32) draw(now);
     if (!reduced.matches) raf = requestAnimationFrame(frame);
   }
   function startAnimation() {
     if (!screenVisible()) return;
-    cancelAnimationFrame(raf); start = performance.now(); frame(start);
+    cancelAnimationFrame(raf); start = performance.now(); lastDraw = 0; frame(start);
   }
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) cancelAnimationFrame(raf);
@@ -6316,7 +6378,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
   // from updateVehicle so it only sounds while actually reversing.
   var revOsc = null, revGain = null, revSm = 0;
   // Settings (session-only, changed from the gear button top-right)
-  var soundOn = true, timeScale = 1, graphicsQ = "balanced";
+  var soundOn = true, timeScale = 1, graphicsQ = "balanced", fpsOn = true;
   // Day / Night mode (Settings, gear button): "day" is the default — bright
   // midday. "night" is the original look: the clock starts at 18:25 dusk
   // and runs on into the night. updateSky derives the sky, sun, lamps,
@@ -8456,6 +8518,21 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
 
   // ---------- Main loop ----------
   var lastT = performance.now();
+  var idleWarmed = false, idleWarmAt = performance.now() + 700;
+  // FPS counter: frames counted over half-second windows, text written
+  // only when the number changes — negligible cost.
+  var fpsEl = document.getElementById("fps-counter");
+  var fpsCount = 0, fpsT = performance.now(), fpsShown = "";
+  function fpsFrame(now) {
+    if (!fpsOn || !fpsEl) { fpsCount = 0; fpsT = now; return; }
+    fpsCount++;
+    if (now - fpsT >= 500) {
+      var fps = Math.round(fpsCount * 1000 / (now - fpsT));
+      var txt = "FPS " + fps + " \u00B7 " + graphicsQ.toUpperCase();
+      if (txt !== fpsShown) { fpsShown = txt; fpsEl.textContent = txt; }
+      fpsCount = 0; fpsT = now;
+    }
+  }
   function frame(now) {
     requestAnimationFrame(frame);
     try {
@@ -8463,6 +8540,21 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       var dt = Math.min(rawDt, 0.05);
       lastT = now;
       var tNow = now / 1000;
+
+      if (!G.started) {
+        // The opening screen is opaque (halo backdrop), so rendering the
+        // 3D city behind it is pure wasted work — that was the opening
+        // lag. Pause all updates and rendering until START PLAYING, with
+        // one warm-up frame shortly after load so shaders compile and
+        // textures upload before the click, not during it.
+        if (!idleWarmed && now > idleWarmAt) {
+          idleWarmed = true;
+          updateIdle(0);
+          renderMain();
+        }
+        return;
+      }
+      fpsFrame(now);
 
       // clock: 1 real second = 1 game minute (× the Settings time speed).
       // Day mode: the clock still runs at that speed, but it loops through
@@ -9831,6 +9923,7 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
       else if (kind === "graphics") on = val === graphicsQ;
       else if (kind === "daynight") on = val === dayNightMode;
       else if (kind === "time") on = parseInt(val, 10) === timeScale;
+      else if (kind === "fps") on = (val === "on") === fpsOn;
       b.classList.toggle("on", on);
     });
   }
@@ -9879,6 +9972,10 @@ window.addEventListener("DOMContentLoaded", function () { setTimeout(function ()
         else toast("GRAPHICS — HIGH", "Sharp picture with full shadows");
       } else if (kind === "daynight") {
         setDayNightMode(val);
+      } else if (kind === "fps") {
+        fpsOn = val === "on";
+        if (fpsEl) fpsEl.style.display = fpsOn ? "block" : "none";
+        toast(fpsOn ? "FPS COUNTER ON" : "FPS COUNTER OFF", "Live frame rate + graphics level at the right edge");
       } else if (kind === "time") {
         timeScale = parseInt(val, 10);
         toast(timeScale === 0 ? "CITY TIME PAUSED" : (timeScale === 1 ? "CITY TIME — NORMAL" : "CITY TIME — FAST ×6"), "How fast the day passes");
